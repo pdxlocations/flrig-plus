@@ -15,7 +15,7 @@ clear
 make clean
 make -j 6
 
-$PREFIX/bin/i686-w64-mingw32.static-strip src/flrig.exe
+$PREFIX/bin/i686-w64-mingw32.static-strip src/flrig-plus.exe
 make nsisinst
 mv src/*setup*exe .
 

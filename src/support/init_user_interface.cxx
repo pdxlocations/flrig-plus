@@ -2551,7 +2551,7 @@ Press 'Init' button."));
 
 void TRACED(init_title)
 
-	title = PACKAGE;
+	title = PACKAGE_NAME;
 	title += " ";
 	title.append(selrig->name_);
 	mainwindow->label(title.c_str());

@@ -960,7 +960,7 @@ Fl_Double_Window* Wide_rig_window() {
 	int mainH = WIDE_MAINH;
 	int tabsH = WIDE_TABSH;
 
-	Fl_Double_Window* w = new Fl_Double_Window(mainW, menuH + mainH + tabsH, _("Flrig"));
+	Fl_Double_Window* w = new Fl_Double_Window(mainW, menuH + mainH + tabsH, _("flrig+"));
 	w->align(Fl_Align(FL_ALIGN_CLIP|FL_ALIGN_INSIDE));
 
 	grp_menu = new Fl_Group(0, 0, mainW, menuH);

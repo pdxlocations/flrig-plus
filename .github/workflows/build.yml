@@ -1,0 +1,68 @@
+name: Build flrig+
+on:
+  push:
+    branches: [master, flrig-k1pdx]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unix:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            target: macos
+          - os: ubuntu-24.04
+            target: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install autoconf automake fltk pkg-config
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y autoconf automake g++ libfltk1.3-dev libjpeg-dev libpng-dev libxft-dev libxinerama-dev
+      - name: Build and package
+        run: make -f build.mk ${{ matrix.target }}
+      - name: Calibration and slider checks
+        shell: bash
+        run: |
+          for test in slider_snap ft891_power ft891_swr swr_calibration; do
+            c++ -std=c++11 -Isrc/include "tests/${test}_test.cxx" -o "build/${test}-test"
+            "build/${test}-test"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flrig-plus-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+  windows:
+    name: windows-x86_64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel git autoconf automake
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-fltk
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-pkgconf
+      - name: Build and package
+        run: make -f build.mk windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flrig-plus-windows-x86_64
+          path: dist/*.zip
+          if-no-files-found: error

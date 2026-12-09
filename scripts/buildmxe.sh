@@ -11,6 +11,6 @@
   CXXFLAGS="-std=c++11 -std=gnu++11" 
 
 make -j 6
-$PREFIX/bin/i686-w64-mingw32.static-strip src/flrig.exe
+$PREFIX/bin/i686-w64-mingw32.static-strip src/flrig-plus.exe
 make nsisinst
 mv src/*setup*exe .

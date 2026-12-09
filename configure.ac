@@ -14,7 +14,7 @@ m4_define(FLRIG_MAJOR,  [2])
 m4_define(FLRIG_MINOR,  [0])
 m4_define(FLRIG_PATCH,  [.0])
 
-AC_INIT([FLRIG], FLRIG_MAJOR.FLRIG_MINOR[]FLRIG_PATCH, [w1hkj AT w1hkj DOT com])
+AC_INIT([flrig+], FLRIG_MAJOR.FLRIG_MINOR[]FLRIG_PATCH, [https://github.com/pdxlocations/flrig-plus/issues], [flrig-plus], [https://github.com/pdxlocations/flrig-plus])
 
 AC_SUBST([FLRIG_VERSION_MAJOR], [FLRIG_MAJOR])
 AC_SUBST([FLRIG_VERSION_MINOR], [FLRIG_MINOR])

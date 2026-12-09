@@ -8,6 +8,9 @@
 	<key>CFBundleIdentifier</key>
 	<string>%%IDENTIFIER%%</string>
 
+	<key>CFBundleDisplayName</key>
+	<string>flrig+</string>
+
 	<key>CFBundleName</key>
 	<string>%%NAME%%</string>
 

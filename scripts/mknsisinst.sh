@@ -4,8 +4,8 @@
 ### 20090510  Stelios Bounanos M0GLD, Dave Freese W1HKJ
 
 ### change for the target application
-FLRIG_name=flrig
-FLRIG_bin=flrig.exe
+FLRIG_name=flrig+
+FLRIG_bin=flrig-plus.exe
 
 if [ $# -ne 2 ]; then
     echo "Syntax: $0 data-dir build-dir" >&2
@@ -18,8 +18,8 @@ if [ -z "$PACKAGE_TARNAME" ]; then
 fi
 
 PWD=`pwd`
-data="${PWD}/$1"
-build="${PWD}/$2"
+data=$(cd "$1" && pwd)
+build=$(cd "$2" && pwd)
 
 # more sanity checks
 for d in "$data" "$build"; do

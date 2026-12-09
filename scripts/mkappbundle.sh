@@ -38,7 +38,7 @@ function copy_libs()
 
 function bundle()
 {
-	appname="${binary}-${appversion}.app"
+	appname="flrig+.app"
 
 	cd "$build"
 
@@ -66,6 +66,10 @@ function bundle()
 
 	copy_libs "MacOS/$binary"
 
+	# install_name_tool changes invalidate existing Mach-O signatures.
+	cd ../..
+	codesign --force --deep --sign - "$appname"
+
 }
 
 #=======================================================================
@@ -76,8 +80,8 @@ if [ -z "$PACKAGE_TARNAME" ]; then
 fi
 
 PWD=`pwd`
-data="${PWD}/$1"
-build="${PWD}/$2"
+data=$(cd "$1" && pwd)
+build=$(cd "$2" && pwd)
 bundle_dir="$APPBUNDLE"
 
 # more sanity checks
@@ -101,14 +105,14 @@ done
 
 set -e
 
-identifier="com.w1hkj.$PACKAGE_TARNAME"
-name=$(echo "$PACKAGE_TARNAME" | upcase1)
+identifier="com.pdxlocations.flrig-plus"
+name="flrig+"
 
 # we'll use the first four consonants as the signature
 
 signature="$(echo $PACKAGE_TARNAME | sed 's/[aeiouAEIOU]//g; s/\(^....\).*/\1/')"
 
-signature="$PACKAGE_TARNAME"
+signature="FLRP"
 binary="$PACKAGE_TARNAME"
 icon="$flrig_icon"
 version="${FLRIG_VERSION_MAJOR}.${FLRIG_VERSION_MINOR}${FLRIG_VERSION_PATCH}"

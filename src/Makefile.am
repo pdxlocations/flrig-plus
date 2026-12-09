@@ -1,6 +1,6 @@
 # Copyright (c) 2008 Dave Freese, W1HKJ (w1hkj AT w1hkj DOT com)
 
-bin_PROGRAMS = flrig
+bin_PROGRAMS = flrig-plus
 
 MINGW32_SRC = \
 	flrig-rc.rc \
@@ -36,28 +36,28 @@ XMLRPCPP_SRC = \
 	xmlrpcpp/XmlRpcValue.h
 
 # We distribute these but do not always compile them
-EXTRA_flrig_SOURCES = $(FLRIG_WIN32_RES_SRC) $(MINGW32_SRC) $(XMLRPCPP_SRC)
+EXTRA_flrig_plus_SOURCES = $(FLRIG_WIN32_RES_SRC) $(MINGW32_SRC) $(XMLRPCPP_SRC)
 
-flrig_SOURCES =
+flrig_plus_SOURCES =
 
 if !ENABLE_FLXMLRPC
-  flrig_SOURCES += $(XMLRPCPP_SRC)
-  flrig_CPPFLAGS = @FLRIG_BUILD_CPPFLAGS@
-  flrig_CXXFLAGS = @FLRIG_BUILD_CXXFLAGS@
-  flrig_CFLAGS = $(flrig_CXXFLAGS)
-  flrig_LDFLAGS = @FLRIG_BUILD_LDFLAGS@
-  flrig_LDADD = @FLRIG_BUILD_LDADD@
+  flrig_plus_SOURCES += $(XMLRPCPP_SRC)
+  flrig_plus_CPPFLAGS = @FLRIG_BUILD_CPPFLAGS@
+  flrig_plus_CXXFLAGS = @FLRIG_BUILD_CXXFLAGS@
+  flrig_plus_CFLAGS = $(flrig_plus_CXXFLAGS)
+  flrig_plus_LDFLAGS = @FLRIG_BUILD_LDFLAGS@
+  flrig_plus_LDADD = @FLRIG_BUILD_LDADD@
 else
-  flrig_CPPFLAGS = @FLRIG_BUILD_CPPFLAGS@ @FLXMLRPC_CFLAGS@
-  flrig_CXXFLAGS = @FLRIG_BUILD_CXXFLAGS@ @FLXMLRPC_CFLAGS@
-  flrig_CFLAGS = $(flrig_CXXFLAGS)
-  flrig_LDFLAGS = @FLRIG_BUILD_LDFLAGS@ @FLXMLRPC_LIBS@
-  flrig_LDADD = @FLRIG_BUILD_LDADD@
+  flrig_plus_CPPFLAGS = @FLRIG_BUILD_CPPFLAGS@ @FLXMLRPC_CFLAGS@
+  flrig_plus_CXXFLAGS = @FLRIG_BUILD_CXXFLAGS@ @FLXMLRPC_CFLAGS@
+  flrig_plus_CFLAGS = $(flrig_plus_CXXFLAGS)
+  flrig_plus_LDFLAGS = @FLRIG_BUILD_LDFLAGS@ @FLXMLRPC_LIBS@
+  flrig_plus_LDADD = @FLRIG_BUILD_LDADD@
 endif
 
 if MINGW32
 if HAVE_WINDRES
-  flrig_SOURCES += $(MINGW32_SRC)
+  flrig_plus_SOURCES += $(MINGW32_SRC)
 endif
 endif
 
@@ -74,7 +74,7 @@ FLRIG_VERSION = @FLRIG_VERSION@
 # Sources that are generated,
 BUILT_SOURCES =
 # not distributed,
-nodist_flrig_SOURCES = $(BUILT_SOURCES)
+nodist_flrig_plus_SOURCES = $(BUILT_SOURCES)
 # and deleted by the clean targets
 CLEANFILES = $(BUILT_SOURCES)
 CLEAN_LOCAL =
@@ -93,15 +93,15 @@ install-data-local:
 	fi
 	if test -f $(srcdir)/../data/flrig.desktop; then \
 	    $(mkinstalldirs) $(DESTDIR)/$(datadir)/applications; \
-	    $(INSTALL_DATA) $(srcdir)/../data/flrig.desktop $(DESTDIR)/$(datadir)/applications; \
+	    $(INSTALL_DATA) $(srcdir)/../data/flrig.desktop $(DESTDIR)/$(datadir)/applications/flrig-plus.desktop; \
 	fi
 
 uninstall-local:
 	rm -f $(DESTDIR)/$(datadir)/pixmaps/flrig.xpm
-	rm -f $(DESTDIR)/$(datadir)/applications/flrig.desktop
+	rm -f $(DESTDIR)/$(datadir)/applications/flrig-plus.desktop
 
-INSTALLER_FILE = flrig-$(FLRIG_VERSION)_setup.exe
-APPBUNDLE=flrig-$(FLRIG_VERSION)
+INSTALLER_FILE = flrig-plus-$(FLRIG_VERSION)_setup.exe
+APPBUNDLE=flrig-plus-$(FLRIG_VERSION)
 APPBUNDLE_NOLIBS=$(APPBUNDLE)-nolibs
 
 if HAVE_NSIS
@@ -120,7 +120,7 @@ clean-local:
 	-rm -rf $(CLEAN_LOCAL)
 
 # Sources that we build. It is OK to have headers here.
-flrig_SOURCES += \
+flrig_plus_SOURCES += \
 	UI/rig_meters.cxx \
 	UI/workspace.cxx \
 	include/workspace.h \
@@ -296,7 +296,7 @@ flrig_SOURCES += \
 # Additional source files that are distributed
 EXTRA_DIST = \
 	config.h \
-	flrig_icon.cxx \
+	flrig_plus_icon.cxx \
 	cmedia/hid_lin.cxx \
 	cmedia/hid_mac.cxx \
 	cmedia/hid_win.cxx \
@@ -516,15 +516,15 @@ EXTRA_DIST += \
 # --test; building it does not start a GUI or contact a radio.
 check_PROGRAMS = workspace-smoke rigctl-smoke
 workspace_smoke_SOURCES = ../tests/workspace_smoke.cxx
-workspace_smoke_CPPFLAGS = $(flrig_CPPFLAGS)
-workspace_smoke_CXXFLAGS = $(flrig_CXXFLAGS)
-workspace_smoke_LDFLAGS = $(flrig_LDFLAGS)
-workspace_smoke_LDADD = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS)) $(flrig_LDADD)
-workspace_smoke_DEPENDENCIES = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS))
+workspace_smoke_CPPFLAGS = $(flrig_plus_CPPFLAGS)
+workspace_smoke_CXXFLAGS = $(flrig_plus_CXXFLAGS)
+workspace_smoke_LDFLAGS = $(flrig_plus_LDFLAGS)
+workspace_smoke_LDADD = $(filter-out flrig_plus-main.$(OBJEXT),$(flrig_plus_OBJECTS)) $(flrig_plus_LDADD)
+workspace_smoke_DEPENDENCIES = $(filter-out flrig_plus-main.$(OBJEXT),$(flrig_plus_OBJECTS))
 
 rigctl_smoke_SOURCES = ../tests/rigctl_smoke.cxx
-rigctl_smoke_CPPFLAGS = $(flrig_CPPFLAGS)
-rigctl_smoke_CXXFLAGS = $(flrig_CXXFLAGS)
-rigctl_smoke_LDFLAGS = $(flrig_LDFLAGS)
-rigctl_smoke_LDADD = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS)) $(flrig_LDADD)
-rigctl_smoke_DEPENDENCIES = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS))
+rigctl_smoke_CPPFLAGS = $(flrig_plus_CPPFLAGS)
+rigctl_smoke_CXXFLAGS = $(flrig_plus_CXXFLAGS)
+rigctl_smoke_LDFLAGS = $(flrig_plus_LDFLAGS)
+rigctl_smoke_LDADD = $(filter-out flrig_plus-main.$(OBJEXT),$(flrig_plus_OBJECTS)) $(flrig_plus_LDADD)
+rigctl_smoke_DEPENDENCIES = $(filter-out flrig_plus-main.$(OBJEXT),$(flrig_plus_OBJECTS))

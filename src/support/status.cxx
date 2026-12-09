@@ -598,7 +598,7 @@ status progStatus = {
 void status::saveLastState()
 {
 	xcvr_name = selrig->name_;
-	Fl_Preferences xcvrpref(RigHomeDir.c_str(), "w1hkj.com", PACKAGE_TARNAME);
+	Fl_Preferences xcvrpref(RigHomeDir.c_str(), "w1hkj.com", "flrig");
 	xcvrpref.set("xcvr_name", xcvr_name.c_str());
 
 	int mX = mainwindow->x();
@@ -2050,7 +2050,7 @@ bool status::loadXcvrState(std::string xcvr)
 
 void status::loadLastState()
 {
-	Fl_Preferences xcvrpref(RigHomeDir.c_str(), "w1hkj.com", PACKAGE_TARNAME);
+	Fl_Preferences xcvrpref(RigHomeDir.c_str(), "w1hkj.com", "flrig");
 	if (xcvrpref.entryExists("xcvr_name")) {
 		char defbuffer[MAX_DEFBUFFER_SIZE];
 		xcvrpref.get("xcvr_name", defbuffer, "NONE", MAX_DEFBUFFER_SIZE);

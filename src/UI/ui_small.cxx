@@ -729,7 +729,7 @@ Fl_Double_Window *tabs_window()
 	Fl_Double_Window *w = new Fl_Double_Window(
 		0, 0, 
 		small_mainW, gph,
-		"flrig extra controls");
+		"flrig+ extra controls");
 
 	grpTABS = new Fl_Group(0, 0, small_mainW, gph);
 
@@ -1916,7 +1916,7 @@ Fl_Double_Window *tabs_window()
 }
 
 Fl_Double_Window* Small_rig_window() {
-	Fl_Double_Window* w = new Fl_Double_Window(small_mainW, small_mainH, _("Flrig"));
+	Fl_Double_Window* w = new Fl_Double_Window(small_mainW, small_mainH, _("flrig+"));
 	w->align(Fl_Align(FL_ALIGN_CLIP|FL_ALIGN_INSIDE));
 
 	grp_menu = new Fl_Group(0,0,small_mainW,small_menuH);

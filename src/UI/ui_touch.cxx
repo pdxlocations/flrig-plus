@@ -2149,7 +2149,7 @@ Fl_Double_Window* touch_rig_window() {
 	int mainW = TOUCH_MAINW;
 	int mainH = TOUCH_MAINH;
 	int menuH = 28;
-	Fl_Double_Window* w = new Fl_Double_Window(mainW, mainH, _("Flrig"));
+	Fl_Double_Window* w = new Fl_Double_Window(mainW, mainH, _("flrig+"));
 	w->align(Fl_Align(FL_ALIGN_CLIP|FL_ALIGN_INSIDE));
 
 	hidden_tabs = new Fl_Group(0,0,small_mainW, small_mainH);

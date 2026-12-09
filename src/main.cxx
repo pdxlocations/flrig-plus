@@ -267,7 +267,7 @@ void ptw32_init(void)
 }
 #endif // __WIN32__
 
-#define KNAME "Flrig"
+#define KNAME "flrig+"
 #if !defined(__WIN32__) && !defined(__APPLE__)
 Pixmap  Rig_icon_pixmap;
 
@@ -398,14 +398,14 @@ void rotate_log(std::string filename)
 	rename(filename.c_str(), f1.c_str());
 
 	std::ofstream tfile(filename.c_str());
-	tfile << "flrig " << VERSION << std::endl << std::endl;
+	tfile << "flrig+ " << VERSION << std::endl << std::endl;
 	tfile.close();
 
 }
 
 void flrig_terminate() {
 	std::cerr << "terminating" << std::endl;
-	fl_message("Closing flrig");
+	fl_message("Closing flrig+");
 	cbExit();
 }
 
@@ -424,7 +424,8 @@ int main (int argc, char *argv[])
 	std::string appdir = argv[0];
 	size_t p;
 #ifdef __WIN32__
-	p = appdir.rfind("flrig.exe");
+	p = appdir.find_last_of("/\\");
+	if (p != std::string::npos) ++p;
 	if (p != std::string::npos) appdir.erase(p);
 	p = appdir.find("FL_APPS\\");
 	if (p != std::string::npos) {
@@ -436,7 +437,8 @@ int main (int argc, char *argv[])
 		RigHomeDir.assign(HomeDir).append("flrig.files\\");
 	}
 #else
-		p = appdir.rfind("flrig");
+		p = appdir.find_last_of("/");
+		if (p != std::string::npos) ++p;
 		if (p != std::string::npos)
 			appdir.erase(p);
 		p = appdir.find("FL_APPS/");
@@ -729,7 +731,7 @@ int parse_args(int argc, char **argv, int& idx)
 		exit(0);
 	}
 	if (!strcasecmp(argv[idx], "--version") || !strcasecmp(argv[idx], "-v")) {
-		std::string ver = "Version: ";
+		std::string ver = "flrig+ version: ";
 		ver.append(VERSION).append("\n");
 		std::cout << ver;
 		exit (0);

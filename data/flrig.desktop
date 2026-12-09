@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Flrig
+Name=flrig+
 GenericName=Amateur Radio Rig Control
 Comment=Amateur Radio Communications
-Exec=flrig
+Exec=flrig-plus
 Icon=flrig
 Terminal=false
 Type=Application
