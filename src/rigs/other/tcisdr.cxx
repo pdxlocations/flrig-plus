@@ -388,6 +388,7 @@ int RIG_TCI_SDR::get_power_out()
 
 int RIG_TCI_SDR::get_swr()
 {
+	record_swr_ratio(slice_0.tx_swr);
 	int mtr = slice_0.tx_swr;
 	return (mtr - 1) * 25;
 }

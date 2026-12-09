@@ -27,6 +27,7 @@
 #include <FL/names.h>
 
 #include <cstdlib>
+#include <algorithm>
 #include <iostream>
 #include <string>
 
@@ -131,8 +132,8 @@ void cFreqControl::set_ndigits(int nbr)
 	// Usable space inside FreqControl box border
 	X = this->x() + bdr_x;
 	Y = this->y() + bdr_y;
-	W = this->w() - 2 * bdr_x;
-	H = this->h() - 2 * bdr_y;
+	W = std::max(1,this->w()-2*bdr_x-(glass_enabled?10:0));
+	H = std::max(1,this->h()-2*bdr_y-(glass_enabled?22:0));
 
 	// While we allow user to select a font, we pay no attention
 	// to the user's selection of font size; we size the font
@@ -145,7 +146,7 @@ void cFreqControl::set_ndigits(int nbr)
 	fw = fl_width("0");  // Assumes the '0' numeral is the widest
 	fh = fl_height();
 
-	while ( fs && ((fh - fl_descent() >= H) || ((nD + 0.5) * fw >= W))) {
+	while ( fs && ((fh - fl_descent() >= H) || ((nD + 0.5 + (mhz_display && dpoint?0.5:0) - (mhz_display?dpoint*0.25:0)) * fw >= W))) {
 		if (--fs <= 1) break;
 		fl_font(font_number, fs);
 		fh = fl_height();
@@ -153,6 +154,7 @@ void cFreqControl::set_ndigits(int nbr)
 	}
 	dw = fw;
 	pw = dw / 2;
+	text_baseline=glass_enabled?Y+H-3:Y+(H-fh)/2+fh-fl_descent();
 
 	// Number display will be right-justified in available space.
 
@@ -163,11 +165,15 @@ void cFreqControl::set_ndigits(int nbr)
 	//		Fill box
 
 	int xpos = X + W;
-	for (int n = 0; n < dpoint; n++) {
-		xpos -= dw;
-		Digit[n]->resize (xpos, Y, dw, H);
+	group_separator_x=-1;
+	const int point=display_decimals();
+	for (int n = 0; n < point && n<nD; n++) {
+		if(mhz_display && dpoint && n==dpoint){xpos-=pw;group_separator_x=xpos;}
+		const int advance=mhz_display && n<dpoint?std::max(1,dw*3/4):dw;
+		xpos -= advance;
+		Digit[n]->resize (xpos, Y, advance, H);
 		Digit[n]->labelfont(font_number);
-		Digit[n]->labelsize(fs);
+		Digit[n]->labelsize(mhz_display && n<dpoint?std::max(10,fs*3/4):fs);
 	}
 
 	xpos -= pw;
@@ -175,7 +181,7 @@ void cFreqControl::set_ndigits(int nbr)
 	decbx->labelfont(font_number);
 	decbx->labelsize(fs);
 
-	for (int n = dpoint; n < nD; n++) {
+	for (int n = point; n < nD; n++) {
 		xpos -= dw;
 		Digit[n]->resize(xpos, Y, dw, H);
 		Digit[n]->labelfont(font_number);
@@ -222,7 +228,7 @@ Mouse cursor over digit\n\
 	  freq_steps[3-dpoint], freq_steps[4-dpoint], freq_steps[5-dpoint],
 	  freq_steps[6-dpoint], freq_steps[7-dpoint], freq_steps[8-dpoint],
 	  freq_steps[9-dpoint], freq_steps[10-dpoint], freq_steps[11-dpoint]);
-	tooltip(tt);
+	tooltip(mhz_display?NULL:tt);
 }
 
 
@@ -230,6 +236,7 @@ cFreqControl::cFreqControl(int x, int y, int w, int h, const char *lbl):
 			  Fl_Group(x,y,w,h,"") {
 
 	end();	// End automatic child widget addition to Group parent;
+	glass_enabled=false;glass_primary=true;mhz_display=false;
 			// child widgets will be added explicitly as appropriate.
 
 	font_number = FL_HELVETICA; // Font will be overridden with stored preference
@@ -311,12 +318,12 @@ void cFreqControl::updatevalue()
 	int i;
 	if (v > 0ULL) {
 		for (i = 0; i < nD; i++) {
-			Digit[i]->label((v == 0 && i > dpoint) ? "" : Label[v % 10]);
+			Digit[i]->label((v == 0 && i > display_decimals()) ? "" : Label[v % 10]);
 			v /= 10;
 		}
 	}
 	else {
-		for (i = 0; i < (dpoint + 1); i++)
+		for (i = 0; i < std::min(nD,display_decimals()+1); i++)
 			Digit[i]->label("0");
 		for (; i < nD; i++)
 			Digit[i]->label("");
@@ -330,6 +337,73 @@ void cFreqControl::font(Fl_Font fnt)
 	font_number = fnt;
 	set_ndigits(nD);
 	updatevalue();
+}
+
+void cFreqControl::glass_style(bool enabled, bool primary)
+{
+	if(glass_enabled==enabled && glass_primary==primary)return;
+	glass_enabled=enabled;glass_primary=primary;
+	bdr_x=enabled?6:Fl::box_dx(box());bdr_y=enabled?4:Fl::box_dy(box());
+	Digit_box_type=enabled?FL_NO_BOX:FL_FLAT_BOX;
+	for(int n=0;n<nD;++n)Digit[n]->box(Digit_box_type);
+	decbx->box(Digit_box_type);hfill->box(Digit_box_type);
+	set_ndigits(nD);
+	redraw();
+}
+
+void cFreqControl::megahertz(bool enabled) {
+	if(mhz_display==enabled)return;
+	mhz_display=enabled;set_ndigits(nD);updatevalue();
+}
+void cFreqControl::display_mode(const char *mode) {
+	const std::string next=mode?mode:"";
+	if(mode_label!=next){mode_label=next;redraw();}
+}
+
+void cFreqControl::draw()
+{
+	if(!glass_enabled && !mhz_display){Fl_Group::draw();return;}
+	fl_push_clip(x(),y(),w(),h());
+	if(glass_enabled){
+	const Fl_Color top=glass_primary?fl_rgb_color(3,6,19):fl_rgb_color(2,3,6);
+	const Fl_Color middle=glass_primary?fl_rgb_color(0,26,114):fl_rgb_color(8,14,27);
+	const Fl_Color bottom=glass_primary?fl_rgb_color(18,65,194):fl_rgb_color(16,27,53);
+	for(int row=0;row<h();++row){
+		const float t=float(row)/std::max(1,h()-1);
+		Fl_Color shade=t<0.55f?fl_color_average(middle,top,t/0.55f):fl_color_average(bottom,middle,(t-0.55f)/0.45f);
+		// Preserve the native focus/numeric-entry color reversal.
+		fl_color(colors_reversed?color():shade);fl_line(x(),y()+row,x()+w()-1,y()+row);
+	}
+	fl_color(fl_rgb_color(113,140,185));fl_rect(x(),y(),w(),h());
+	fl_color(fl_rgb_color(65,103,182));fl_line(x()+1,y()+h()-2,x()+w()-2,y()+h()-2);
+	}else draw_box();
+	// Transparent digit buttons keep their original hit regions and callbacks.
+	// Paint their labels on one baseline so smaller Hz digits sit beside the
+	// large MHz/kHz digits without changing the clickable or wheel-tuning area.
+	for(int i=0;i<children();++i)if(child(i)->visible()){
+		Fl_Widget *widget=child(i);
+		if(widget==decbx || dynamic_cast<Fl_Repeat_Button *>(widget)){
+			const Fl_Labeltype labeltype=widget->labeltype();widget->labeltype(FL_NO_LABEL);
+			draw_child(*widget);widget->labeltype(labeltype);
+			const char *text=widget->label();
+			if(text && *text){fl_font(widget->labelfont(),widget->labelsize());fl_color(widget->labelcolor());fl_draw(text,widget->x()+int((widget->w()-fl_width(text))/2),text_baseline);}
+		}else draw_child(*widget);
+	}
+	if(group_separator_x>=0){
+		fl_font(font_number,fs);fl_color(decbx->labelcolor());
+		fl_draw(".",group_separator_x+int((pw-fl_width("."))/2),text_baseline);
+	}
+	if(glass_enabled){
+	fl_font(FL_HELVETICA_BOLD,11);fl_color(fl_rgb_color(243,245,255));
+	const int badge_width=std::min(w()-70,std::max(30,int(fl_width(mode_label.c_str()))+10));
+	if(badge_width>0 && !mode_label.empty()){
+		fl_rect(x()+8,y()+h()-21,badge_width,16);
+		fl_draw(mode_label.c_str(),x()+8,y()+h()-21,badge_width,16,FL_ALIGN_CENTER);
+	}
+	fl_font(FL_COURIER,10);fl_color(fl_rgb_color(166,190,227));
+	fl_draw(mhz_display?"MHz":"kHz",x()+w()-48,y()+h()-21,38,16,FL_ALIGN_RIGHT);
+	}
+	fl_pop_clip();
 }
 
 void cFreqControl::SetCOLORS( Fl_Color LBLcolor, Fl_Color BGcolor)
@@ -577,11 +651,11 @@ int cFreqControl::handle(int event)
 			// If decimal already entered, limit additional digits to those being displayed.
 			const char *p = strchr(finp->value(), '.');
 			if (p) {
-				if (strlen(p) <= (size_t) dpoint) {
+				if (strlen(p) <= (size_t) display_decimals()) {
 					return finp->handle(event);
 				} else {
 					// Allow the entry of 'e' or 'E' following the max decimal digits
-					if (strlen(p) == (size_t) dpoint + 1 && (ch == 'e' || ch == 'E')) {
+					if (strlen(p) == (size_t) display_decimals() + 1 && (ch == 'e' || ch == 'E')) {
 						return finp->handle(event);
 					} else {
 						return 1;
@@ -591,7 +665,7 @@ int cFreqControl::handle(int event)
 
 			// Ignore excess digits left of decimal
 			size_t inp_len = strlen(finp->value());
-			if ((inp_len == (unsigned long) (nD - dpoint)) && (ch != '.')) return 1;
+			if ((inp_len == (unsigned long) std::max(1,nD-display_decimals())) && (ch != '.')) return 1;
 
 			// Otherwise, accept entry
 			return finp->handle(event);
@@ -658,7 +732,7 @@ void cFreqControl::freq_input_cb(Fl_Widget*, void* arg)
 	cFreqControl* fc = reinterpret_cast<cFreqControl*>(arg);
 	double finp_val = strtod(fc->finp->value(), NULL);
 
-	finp_val *= 1000;  // Frequency string is in kHz - convert here to Hz used internally by FreqControl
+	finp_val *= fc->mhz_display?1000000:1000; // The radio always receives Hz.
 	finp_val += 0.5;
 	unsigned long long lval = (unsigned long long) finp_val;
 

@@ -369,8 +369,10 @@ int RIG_TS480HX::get_swr()
 	if (ret < 8) return (int)mtr;
 
 	size_t p = replystr.rfind("RM1");
-	if (p != std::string::npos)
+	if (p != std::string::npos) {
+		record_swr_raw(atoi(&replystr[p + 3]));
 		mtr = 66 * atoi(&replystr[p + 3]) / 10;
+	}
 	p = replystr.rfind("RM3");
 	if (p != std::string::npos)
 		alc = 66 * atoi(&replystr[p+3]) / 10;

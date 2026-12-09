@@ -200,6 +200,7 @@ int RIG_TS850::get_swr()
 	int mtr = 0;
 	for (size_t n = 3; n < 7; n++)
 		mtr = mtr*10 + replystr[p + n] - '0';
+	record_swr_raw(mtr);
 	mtr = (mtr * 50) / 30;
 
 	return mtr;

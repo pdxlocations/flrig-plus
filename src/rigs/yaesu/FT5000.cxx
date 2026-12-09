@@ -459,9 +459,10 @@ int RIG_FT5000::get_swr()
 	if (p == std::string::npos) return 0;
 	if (p + 6 >= replystr.length()) return 0;
 	int rcvd = atoi(&replystr[p+3]);
+	record_swr_raw(rcvd);
 
 	size_t i = 0;
-	while (rcvd > swrtbl[i].mtr) i++;
+	while (i + 2 < sizeof(swrtbl) / sizeof(meterpair) && rcvd > swrtbl[i+1].mtr) i++;
 
 	double mtr = (swrtbl[i+1].val - swrtbl[i].val ) / (swrtbl[i+1].mtr - swrtbl[i].mtr);
 	mtr *= (rcvd - swrtbl[i].mtr);

@@ -589,6 +589,7 @@ int  RIG_TT566::get_swr()
 	if (fwdpwr == 0) return 0;
 
 	float swr = (sqrtf(fwdpwr) + sqrtf(refpwr))/(sqrt(fwdpwr) - sqrt(refpwr) + .0001);
+	record_swr_ratio(swr);
 	swr = (swr - 1.0)*25;
 	if (swr < 0) swr = 0;
 	if (swr > 100) swr = 100;

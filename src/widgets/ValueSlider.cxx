@@ -26,7 +26,59 @@
 #include <iostream>
 
 #include <FL/Fl.H>
+#include <FL/fl_draw.H>
+#include <algorithm>
 #include "ValueSlider.h"
+#include "slider_snap.h"
+#include "workspace.h"
+
+namespace {
+void cobalt_slider(Fl_Slider *slider,bool value_box) {
+    const int value_width=value_box?35:0;
+    const int X=slider->x()+value_width+Fl::box_dx(slider->box());
+    const int W=std::max(1,slider->w()-value_width-Fl::box_dw(slider->box()));
+    const int H=slider->h()-Fl::box_dh(slider->box());
+    const double span=slider->maximum()-slider->minimum();
+    const double fraction=span?std::max(0.0,std::min(1.0,(slider->value()-slider->minimum())/span)):0.5;
+    // Use the same thumb bounds as Fl_Slider::handle, retaining exact hit testing.
+    const int thumb=std::min(W,std::max(int(slider->slider_size()*W+0.5),H/2+1+(slider->type()==FL_HOR_NICE_SLIDER?4:0)));
+    const int center=X+int(fraction*(W-thumb)+0.5)+thumb/2;
+    const int cy=slider->y()+slider->h()/2;
+    fl_color(fl_rgb_color(7,10,16));fl_rectf(slider->x(),slider->y(),slider->w(),slider->h());
+    const int start=X+thumb/2,track_width=std::max(1,W-thumb);
+    fl_color(fl_rgb_color(37,45,61));fl_rectf(start,cy-3,track_width,6);
+    fl_color(slider->active_r()?fl_rgb_color(66,125,255):fl_rgb_color(48,66,98));
+    fl_rectf(start,cy-3,std::max(0,center-start),6);
+    fl_color(fl_rgb_color(43,56,78));fl_rectf(center-3,cy-9,7,18);
+    fl_color(fl_rgb_color(191,208,235));fl_rect(center-3,cy-9,7,18);
+    fl_color(fl_rgb_color(66,125,255));fl_rectf(center-2,cy-8,2,16);
+    if(value_box){char text[128];slider->format(text);fl_font(FL_COURIER,11);fl_color(slider->active_r()?FL_FOREGROUND_COLOR:FL_INACTIVE_COLOR);fl_draw(text,slider->x(),slider->y(),32,slider->h(),FL_ALIGN_RIGHT|FL_ALIGN_INSIDE);}
+}
+struct EventStep {
+    Fl_Valuator &slider;
+    Fl_Widget_Tracker tracker;
+    double original;
+    EventStep(Fl_Valuator &widget) : slider(widget),tracker(&widget),original(widget.step()) {
+        slider.step(slider_snap::effective_step(original,workspace_slider_step()));
+    }
+    ~EventStep(){if(!tracker.deleted())slider.step(original);}
+};
+int arrow_direction(int key,bool horizontal) {
+    if(horizontal)return key==FL_Right?1:key==FL_Left?-1:0;
+    return key==FL_Down?1:key==FL_Up?-1:0;
+}
+}
+
+void Fl_Wheel_Slider::draw() {
+    if(workspace_active() && workspace_theme()==3 && horizontal()){
+        cobalt_slider(this,false);if(Fl::focus()==this)draw_focus();
+    }else Fl_Slider::draw();
+}
+void Fl_Wheel_Value_Slider::draw() {
+    if(workspace_active() && workspace_theme()==3 && horizontal()){
+        cobalt_slider(this,true);if(Fl::focus()==this)draw_focus();
+    }else Fl_Value_Slider::draw();
+}
 
 /* events
 
@@ -58,20 +110,31 @@
 */
 int Fl_Wheel_Slider::handle(int event)
 {
+	EventStep event_step(*this);
 
 	if (event == FL_RELEASE) {// || event == FL_LEAVE) {
 		do_callback();
 		return 1;
 	}
 
-	if (!Fl::event_inside(this)) return 0;
+	if (event==FL_KEYBOARD) {
+		int direction=arrow_direction(Fl::event_key(),horizontal());
+		if(direction) {
+			Fl_Widget_Tracker watch(this);
+			handle_push();
+			handle_drag(slider_snap::advance(value(),step(),direction,minimum(),maximum()));
+			if(!watch.deleted())handle_release();
+			return 1;
+		}
+	}
+	if (!Fl::event_inside(this) && event!=FL_FOCUS && event!=FL_UNFOCUS) return 0;
 
 	if (event == FL_MOUSEWHEEL) {
 		int d;
 		if ( !((d = Fl::event_dy()) || (d = Fl::event_dx())) )
 			return Fl_Slider::handle(event);
 		if (reverse_) d = -d;
-		value(clamp(increment(value(), d)));
+		value(slider_snap::advance(value(),step(),d,minimum(),maximum()));
 		do_callback();
 		return 1;
 	}
@@ -80,19 +143,30 @@ int Fl_Wheel_Slider::handle(int event)
 
 int Fl_Wheel_Value_Slider::handle(int event)
 {
+	EventStep event_step(*this);
 	if (event == FL_RELEASE) {// || event == FL_LEAVE) {
 		do_callback();
 		return 1;
 	}
 
-	if (!Fl::event_inside(this)) return 0;
+	if (event==FL_KEYBOARD) {
+		int direction=arrow_direction(Fl::event_key(),horizontal());
+		if(direction) {
+			Fl_Widget_Tracker watch(this);
+			handle_push();
+			handle_drag(slider_snap::advance(value(),step(),direction,minimum(),maximum()));
+			if(!watch.deleted())handle_release();
+			return 1;
+		}
+	}
+	if (!Fl::event_inside(this) && event!=FL_FOCUS && event!=FL_UNFOCUS) return 0;
 
 	if (event == FL_MOUSEWHEEL) {
 		int d;
 		if ( !((d = Fl::event_dy()) || (d = Fl::event_dx())) )
 			return Fl_Value_Slider::handle(event);
 		if (reverse_) d = -d;
-		value(clamp(increment(value(), d)));
+		value(slider_snap::advance(value(),step(),d,minimum(),maximum()));
 		do_callback();
 		return 1;
 	}

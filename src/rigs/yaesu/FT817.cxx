@@ -309,6 +309,7 @@ int  RIG_FT817::get_power_out()
 
 int  RIG_FT817::get_swr()
 {
+	record_swr_raw(swr);
 	return swr_map[swr];
 }
 

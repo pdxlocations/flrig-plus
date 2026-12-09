@@ -170,9 +170,11 @@ void Fl_PopBrowser::popshow (int x, int y)
 		height = hu;
 	}
 	wRow = parentCB->w();
-	popbrwsr->size (wRow, height);
-
 	resize (x, y, wRow, height);
+	// The combo can move between scroll groups. Reset the popup content after
+	// resizing its window so it cannot retain stale child coordinates.
+	popbrwsr->resize(0,0,wRow,height);
+	popbrwsr->init_sizes();init_sizes();
 
 	popbrwsr->redraw();
 
@@ -297,7 +299,7 @@ Fl_ComboBox::Fl_ComboBox (int X,int Y,int W,int H, const char *lbl, int wtype)
 {
 	width = W; height = H;
 
-	type_ = wtype;
+	type_ = wtype;flat_=false;
 
 	valbox = new Fl_Box (FL_DOWN_BOX, X, Y, W-H, H, "");
 		valbox->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
@@ -658,6 +660,7 @@ void Fl_ComboBox::sort() {
 
 void Fl_ComboBox::textfont (int fnt)
 {
+	if(Brwsr)Brwsr->sb()->textfont(fnt);
 	if (type_ == LISTBOX)
 		valbox->labelfont (fnt);
 	else
@@ -666,6 +669,7 @@ void Fl_ComboBox::textfont (int fnt)
 
 void Fl_ComboBox::textsize (uchar n)
 {
+	if(Brwsr)Brwsr->sb()->textsize(n);
 	if (type_ == LISTBOX)
 		valbox->labelsize(n);
 	else
@@ -674,6 +678,7 @@ void Fl_ComboBox::textsize (uchar n)
 
 void Fl_ComboBox::textcolor( Fl_Color c)
 {
+	if(Brwsr)Brwsr->sb()->textcolor(c);
 	if (type_ == LISTBOX)
 		valbox->labelcolor (c);
 	else
@@ -682,6 +687,7 @@ void Fl_ComboBox::textcolor( Fl_Color c)
 
 void Fl_ComboBox::color(Fl_Color c)
 {
+	Fl_Group::color(c);btn->color(c);
 	_color = c;
 	if (type_ == LISTBOX) {
 		valbox->color(c);
@@ -690,7 +696,23 @@ void Fl_ComboBox::color(Fl_Color c)
 		val->color(c);
 		val->redraw();
 	}
-	if (Brwsr) Brwsr->color(c);
+	if (Brwsr) {Brwsr->color(c);Brwsr->sb()->color(c);Brwsr->sb()->selection_color(FL_SELECTION_COLOR);}
+}
+
+void Fl_ComboBox::flat_style(bool enabled)
+{
+	flat_=enabled;
+	box(enabled?FL_BORDER_BOX:FL_NO_BOX);
+	val->box(enabled?FL_FLAT_BOX:FL_DOWN_BOX);
+	valbox->box(enabled?FL_FLAT_BOX:FL_DOWN_BOX);
+	btn->box(enabled?FL_FLAT_BOX:FL_UP_BOX);
+	redraw();
+}
+
+void Fl_ComboBox::draw()
+{
+	Fl_Group::draw();
+	if(flat_){fl_color(fl_rgb_color(76,85,101));fl_rect(x(),y(),w(),h());}
 }
 
 int Fl_ComboBox::find_index(const char *str)

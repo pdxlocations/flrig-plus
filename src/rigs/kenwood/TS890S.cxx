@@ -1236,7 +1236,8 @@ int RIG_TS890S::get_swr(void)
 	sendCommand(cmd);
 	if (wait_char(';', 8, 100, "get SWR", ASC) < 8) return 0;
 
-	sscanf(replystr.c_str(), "RM2%d", &mtr);
+	if (sscanf(replystr.c_str(), "RM2%d", &mtr) == 1)
+		record_swr_raw(mtr);
 
 	mtr *= 50;
 	mtr /= 15;

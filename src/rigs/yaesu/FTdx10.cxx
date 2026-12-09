@@ -559,6 +559,7 @@ int RIG_FTdx10::get_swr()
 	size_t p = replystr.rfind(rsp);
 	if (p == std::string::npos) return 0;
 	int mtr = atoi(replystr.substr(p + 3, 3).c_str());
+	record_swr_raw(mtr);
 	return mtr / 2.56;
 }
 

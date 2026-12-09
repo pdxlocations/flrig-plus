@@ -20,6 +20,7 @@
 
 #include <sstream>
 #include "yaesu/FT891.h"
+#include "yaesu/FT891_power.h"
 #include "debug.h"
 #include "support.h"
 #include "trace.h"
@@ -465,11 +466,9 @@ int RIG_FT891::get_swr()
 	wait_char(';',7, FL891_WAIT_TIME, "get swr", ASC);
 	gett("");
 
-	size_t p = replystr.rfind(rsp);
-	if (p == std::string::npos) return 0;
-	if (p + 6 >= replystr.length()) return 0;
-	int mtr = atoi(&replystr[p+3]);
-	return (int)ceil(mtr / 2.56);
+	const int raw = ft891_swr_raw_reading(replystr);
+	record_swr_raw(raw);
+	return raw >= 0 ? static_cast<int>(std::ceil(raw / 2.56)) : -1;
 }
 
 int RIG_FT891::get_alc()
@@ -495,13 +494,8 @@ int RIG_FT891::get_power_out()
 	gett("");
 	wait_char(';',7, FL891_WAIT_TIME, "get pout", ASC);
 
-	size_t p = replystr.rfind(rsp);
-	if (p == std::string::npos) return 0;
-	if (p + 6 >= replystr.length()) return 0;
-
-// this needs to be measured and adjusted
-	int mtr = atoi(&replystr[p+3]);
-	return (int)ceil(mtr / 2.56);
+	const double watts = ft891_power_watts(ft891_power_raw_reading(replystr));
+	return watts >= 0 ? static_cast<int>(std::lround(watts)) : -1;
 }
 
 // Transceiver power level

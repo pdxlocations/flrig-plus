@@ -450,6 +450,7 @@ int  RIG_TT599::get_smeter()
 int  RIG_TT599::get_swr()
 {
 	float swr = (sqrtf(fwdpwr) + sqrtf(refpwr/10.0))/(sqrt(fwdpwr) - sqrt(refpwr/10.0) + .0001);
+	record_swr_ratio(swr);
 	swr -= 1.0;
 	swr *= 25.0;
 	if (swr < 0) swr = 0;

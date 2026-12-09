@@ -1173,6 +1173,8 @@ int RIG_TT550::get_smeter()
 
 int RIG_TT550::get_swr()
 {
+	if (fwdpwr >= 5 && fwdpwr > refpwr)
+		record_swr_ratio(double(fwdpwr + refpwr) / (fwdpwr - refpwr));
 	return iswr;
 }
 

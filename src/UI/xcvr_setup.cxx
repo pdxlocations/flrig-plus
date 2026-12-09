@@ -1002,10 +1002,10 @@ trace(1, "FAILED");
 trace(1, "initialize transceiver");
 	initRig();
 
-	btn_init_ser_port->labelcolor(FL_BLACK);
+	btn_init_ser_port->labelcolor(FL_FOREGROUND_COLOR);
 	btn_init_ser_port->redraw_label();
 
-	btn2_init_ser_port->labelcolor(FL_BLACK);
+	btn2_init_ser_port->labelcolor(FL_FOREGROUND_COLOR);
 	btn2_init_ser_port->redraw_label();
 }
 
@@ -1034,7 +1034,7 @@ static void cb_btnOkSepSerial(Fl_Button*, void*) {
 		}
 	}
 
-	btnOkSepSerial->labelcolor(FL_BLACK);
+	btnOkSepSerial->labelcolor(FL_FOREGROUND_COLOR);
 	btnOkSepSerial->redraw_label();
 }
 
@@ -1059,7 +1059,7 @@ static void cb_btnOkAuxSerial(Fl_Button*, void*) {
 		}
 	}
 
-	btnOkAuxSerial->labelcolor(FL_BLACK);
+	btnOkAuxSerial->labelcolor(FL_FOREGROUND_COLOR);
 	btnOkAuxSerial->redraw_label();
 }
 

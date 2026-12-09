@@ -369,8 +369,9 @@ int RIG_PowerSDR::get_swr()
 	{
 		return 3;
 	}
+    record_swr_ratio(mtr);
     size_t i = 0;
-    for (i = 0; i < sizeof(swr_tbl) / sizeof(meterpair) - 1; i++)
+    for (i = 0; i < sizeof(swr_tbl) / sizeof(meterpair) - 2; i++)
             if (mtr >= swr_tbl[i].mtr && mtr < swr_tbl[i+1].mtr)
                     break;
     if (mtr > 19) mtr = 19;

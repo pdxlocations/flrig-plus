@@ -1,0 +1,244 @@
+<div id="rig-concepts" aria-label="Ten flrig interface concepts">
+  <section data-variant="Bench Instrument" data-design="bench" aria-label="Bench Instrument interface"></section>
+  <section data-variant="Flight Deck" data-design="flight" aria-label="Flight Deck interface"></section>
+  <section data-variant="Packet Terminal" data-design="terminal" aria-label="Packet Terminal interface"></section>
+  <section data-variant="Pocket Arcade" data-design="arcade" aria-label="Pocket Arcade interface"></section>
+  <section data-variant="Night Studio" data-design="studio" aria-label="Night Studio interface"></section>
+  <section data-variant="Heritage Receiver" data-design="heritage" aria-label="Heritage Receiver interface"></section>
+  <section data-variant="Radar Room" data-design="radar" aria-label="Radar Room interface"></section>
+  <section data-variant="Quiet Frequency" data-design="quiet" aria-label="Quiet Frequency interface"></section>
+  <section data-variant="Signal Playground" data-design="play" aria-label="Signal Playground interface"></section>
+  <section data-variant="Circuit Map" data-design="circuit" aria-label="Circuit Map interface"></section>
+</div>
+<style>
+#rig-concepts {color-scheme:light dark;display:grid;gap:32px;max-width:1100px;margin:auto}
+#rig-concepts .concept-index {display:flex;flex-wrap:wrap;gap:8px 18px;font:13px/1.5 system-ui,sans-serif}
+#rig-concepts .concept-index a {color:light-dark(#245d64,#98d6da)}
+#rig-concepts .concept-heading {font:500 20px/1.4 system-ui,sans-serif;color:light-dark(#26332f,#e3eef5);margin:0 0 12px}
+#rig-concepts > section {scroll-margin-top:16px}
+
+#rig-concepts .rig {--bg:#eceff0;--panel:#fff;--ink:#1c292c;--muted:#536467;--edge:#c6d0d2;--accent:#007b78;--wash:#deecea;--radius:5px;background:var(--bg);color:var(--ink);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:600px;border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden;box-sizing:border-box}
+#rig-concepts .rig * {box-sizing:border-box}
+#rig-concepts .chrome {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--edge)}
+#rig-concepts .brand {font-weight:700;letter-spacing:.08em}
+#rig-concepts .identity {color:var(--muted);font-size:11px;letter-spacing:.04em}
+#rig-concepts .status {display:flex;gap:8px;align-items:center;font:11px ui-monospace,monospace;color:var(--muted)}
+#rig-concepts .lamp {width:7px;height:7px;background:var(--accent);border-radius:50%;display:inline-block}
+#rig-concepts .body {padding:20px;display:grid;gap:16px}
+#rig-concepts .module {min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:var(--radius);padding:16px}
+#rig-concepts .module-head {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#rig-concepts .grip {font:14px ui-monospace,monospace;opacity:.5}
+#rig-concepts .freq {font:500 clamp(25px,4.3vw,45px)/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:-.055em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#rig-concepts .freq small {font-size:11px;letter-spacing:0;color:var(--muted);margin-left:6px}
+#rig-concepts .subfreq {font:500 23px/1.25 ui-monospace,monospace;letter-spacing:-.04em}
+#rig-concepts .vfo-foot {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px}
+#rig-concepts .rig button,#rig-concepts .rig select {font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:var(--radius);padding:6px 10px;cursor:pointer;min-height:30px}
+#rig-concepts .rig button:hover {border-color:var(--accent);background:var(--wash)}
+#rig-concepts .rig button[aria-pressed=true] {background:var(--accent);color:var(--bg);border-color:var(--accent)}
+#rig-concepts .rig .ptt {background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:600;letter-spacing:.1em;min-width:92px}
+#rig-concepts .rig .ptt[aria-pressed=true] {background:#b53b42;color:#fff;border-color:#b53b42}
+#rig-concepts .controls {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#rig-concepts .meter-line {display:grid;grid-template-columns:35px 1fr 63px;gap:10px;align-items:center;margin:12px 0;font:11px ui-monospace,monospace}
+#rig-concepts .meter-line output {text-align:right;font-size:13px;font-weight:600;color:var(--ink)}
+#rig-concepts .track {height:7px;background:var(--wash);overflow:hidden}
+#rig-concepts .fill {height:100%;width:var(--level);background:var(--accent)}
+#rig-concepts .scale {display:flex;justify-content:space-between;color:var(--muted);font:10px ui-monospace,monospace;margin:0 73px 0 45px}
+#rig-concepts .slider-set {display:grid;gap:12px}
+#rig-concepts .slider-label {display:flex;justify-content:space-between;font:11px ui-monospace,monospace;color:var(--muted)}
+#rig-concepts .slider-label output {color:var(--ink)}
+#rig-concepts input[type=range] {accent-color:var(--accent);width:100%;margin:7px 0 0;cursor:pointer}
+#rig-concepts .foot {display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding:12px 18px;color:var(--muted);font-size:11px;flex-wrap:wrap}
+#rig-concepts .foot select {padding:3px 6px;font-size:11px}
+#rig-concepts .caption {font-size:11px;letter-spacing:.04em;color:var(--muted)}
+#rig-concepts .vfos {display:grid;grid-template-columns:1.45fr 1fr;gap:16px;min-width:0}
+#rig-concepts .lower {display:grid;grid-template-columns:1.1fr 1fr;gap:16px;min-width:0}
+#rig-concepts .radio-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#rig-concepts .hero-label {font-size:11px;letter-spacing:.16em;color:var(--muted);margin-bottom:12px}
+#rig-concepts .dial {width:150px;height:150px;border-radius:50%;border:12px solid var(--edge);background:repeating-conic-gradient(from -140deg,var(--muted) 0deg 1deg,transparent 1deg 12deg),var(--panel);position:relative;display:grid;place-items:center;margin:auto}
+#rig-concepts .dial::before {content:"";position:absolute;inset:11px;background:var(--bg);border:1px solid var(--edge);border-radius:50%}
+#rig-concepts .dial::after {content:"";position:absolute;width:4px;height:44px;background:var(--accent);top:23px;transform:rotate(35deg);transform-origin:50% 52px}
+#rig-concepts .dial span {position:relative;z-index:1;margin-top:35px;font:11px ui-monospace,monospace}
+#rig-concepts .dial-wrap {display:grid;gap:12px;text-align:center;align-content:center}
+#rig-concepts .big-title {font-size:24px;letter-spacing:-.04em;font-weight:500}
+#rig-concepts .bench .body {gap:12px}
+#rig-concepts .bench .module {border-top:3px solid var(--accent)}
+#rig-concepts .bench .vfo.secondary .freq {font-size:29px}
+#rig-concepts .flight {--bg:#101923;--panel:#192633;--ink:#e1edf4;--muted:#91a6b8;--edge:#334451;--accent:#65d4bc;--wash:#263e43;--radius:2px}
+#rig-concepts .flight .body {grid-template-columns:1fr 1.4fr 1fr;padding:14px;gap:12px}
+#rig-concepts .flight .command {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--edge);padding:4px 0 12px}
+#rig-concepts .flight .vfo-stack {display:grid;gap:12px}
+#rig-concepts .flight .freq {font-size:29px}
+#rig-concepts .flight .telemetry {display:flex;flex-direction:column;justify-content:center}
+#rig-concepts .flight .meter-line {grid-template-columns:30px 1fr 60px;margin:22px 0}
+#rig-concepts .flight .module-head {letter-spacing:.14em}
+#rig-concepts .flight .dispatch {grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;align-items:center}
+#rig-concepts .terminal {--bg:#071610;--panel:#071610;--ink:#9bf6bb;--muted:#64ae80;--edge:#286442;--accent:#9bf6bb;--wash:#173a27;--radius:0px;font-family:ui-monospace,monospace}
+#rig-concepts .terminal .chrome {border-bottom:1px dashed var(--edge)}
+#rig-concepts .terminal .body {grid-template-columns:1.4fr 1fr}
+#rig-concepts .terminal .module {border:0;padding:0}
+#rig-concepts .terminal .command-line {grid-column:1/-1;padding:12px 0;border-top:1px dashed var(--edge);border-bottom:1px dashed var(--edge);font-size:12px}
+#rig-concepts .terminal .terminal-vfos {display:grid;gap:25px;padding:12px 0}
+#rig-concepts .terminal .freq {font-size:36px}
+#rig-concepts .terminal .fill {background:repeating-linear-gradient(to right,var(--accent) 0 5px,transparent 5px 8px)}
+#rig-concepts .terminal .terminal-bottom {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px}
+#rig-concepts .terminal button {font-size:11px}
+#rig-concepts .arcade {--bg:#e1dbe9;--panel:#f1ebf4;--ink:#332f4d;--muted:#69627c;--edge:#b7aabd;--accent:#bf3f74;--wash:#dacbdf;--radius:14px;max-width:720px;margin:auto;border-bottom-width:9px}
+#rig-concepts .arcade .chrome {border:0}
+#rig-concepts .arcade .body {grid-template-columns:1.4fr 1fr;gap:20px;padding-top:0}
+#rig-concepts .arcade .screen {grid-column:1/-1;background:#c6d29a;color:#283b2c;border:10px solid #514c63;border-radius:9px;padding:20px;--ink:#283b2c;--muted:#52603f;--accent:#344c2e;--wash:#afbe89;--panel:#c6d29a;--edge:#8a9d68}
+#rig-concepts .arcade .screen .vfos {align-items:center;grid-template-columns:1.5fr 1fr}
+#rig-concepts .arcade .screen .module {background:transparent;border:0;padding:0}
+#rig-concepts .arcade .screen .freq {font-size:36px}
+#rig-concepts .arcade .screen .secondary .freq {font-size:24px}
+#rig-concepts .arcade .screen .meters {margin-top:20px;border-top:1px solid var(--edge);padding-top:6px}
+#rig-concepts .arcade .dpad {display:grid;grid-template-columns:44px 44px 44px;justify-content:center;gap:3px;margin-bottom:16px}
+#rig-concepts .arcade .dpad button {border-radius:5px;background:#514c63;color:#fff;height:40px;box-shadow:0 3px #332f4d}
+#rig-concepts .arcade .dpad button:first-child {grid-column:2}
+#rig-concepts .arcade .dpad button:last-child {grid-column:2}
+#rig-concepts .arcade .play-actions {display:flex;justify-content:center;gap:12px}
+#rig-concepts .arcade .play-actions button {border-radius:50%;width:62px;height:62px;background:var(--accent);color:#fff;box-shadow:0 4px #893053;padding:0;min-width:0}
+#rig-concepts .studio {--bg:#191524;--panel:#242032;--ink:#f2e9fc;--muted:#b1a5c3;--edge:#443852;--accent:#c18aff;--wash:#42314f;--radius:9px}
+#rig-concepts .studio .body {grid-template-columns:1fr 1fr 1.4fr}
+#rig-concepts .studio .studio-head {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:8px 0 14px;border-bottom:1px solid var(--edge)}
+#rig-concepts .studio .freq {font-size:35px}
+#rig-concepts .studio .rack {grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#rig-concepts .studio .fader-bank {grid-column:3;grid-row:2/4}
+#rig-concepts .studio .slider-set {display:flex;justify-content:space-between;gap:12px;height:260px}
+#rig-concepts .studio .slider-set label {display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0}
+#rig-concepts .studio .slider-label {flex-direction:column;align-items:center;gap:8px}
+#rig-concepts .studio input[type=range] {writing-mode:vertical-lr;direction:rtl;width:25px;height:180px}
+#rig-concepts .studio .meters {grid-column:1/3}
+#rig-concepts .studio .module {box-shadow:inset 0 1px #ffffff08}
+#rig-concepts .heritage {--bg:#3e3931;--panel:#e5dac4;--ink:#34352d;--muted:#696451;--edge:#9b8b6c;--accent:#8b4d25;--wash:#cabd9f;--radius:4px;border:10px solid #4c392d}
+#rig-concepts .heritage .chrome {color:#e9dfc8;border-color:#77634b;--muted:#c8b89c}
+#rig-concepts .heritage .body {grid-template-columns:1.4fr 1fr;background:#d4c8b0}
+#rig-concepts .heritage .analog-bank {grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#rig-concepts .heritage .analog {background:#f4ead4;border:2px solid #897a5d;border-radius:7px 7px 3px 3px;padding:10px;text-align:center;position:relative}
+#rig-concepts .heritage .arc {height:48px;width:100%;border-top:2px solid #665e4e;border-radius:50%;margin:15px auto 0;position:relative}
+#rig-concepts .heritage .needle {position:absolute;bottom:0;left:50%;height:55px;width:2px;background:#93442c;transform-origin:bottom;transform:rotate(var(--angle))}
+#rig-concepts .heritage .analog output {display:block;font:500 17px ui-monospace,monospace}
+#rig-concepts .heritage .analog small {font-size:10px;color:#696451}
+#rig-concepts .heritage .tuning {display:flex;gap:15px;align-items:center}
+#rig-concepts .heritage .tuning .dial {width:110px;height:110px;min-width:110px;border-color:#645a49}
+#rig-concepts .heritage .freq {font-size:29px}
+#rig-concepts .heritage .foot {background:#d4c8b0}
+#rig-concepts .radar {--bg:#0c2023;--panel:#102b2e;--ink:#d1f0e8;--muted:#88b3aa;--edge:#2a5252;--accent:#76dfbb;--wash:#20463f;--radius:3px}
+#rig-concepts .radar .body {grid-template-columns:1fr 1.4fr 1fr;align-items:start}
+#rig-concepts .radar .radar-face {border-radius:50%;aspect-ratio:1;position:relative;background:repeating-radial-gradient(circle,transparent 0 32px,#37645c66 33px 34px),conic-gradient(from 30deg,#76dfbb20,transparent 110deg),var(--panel);border:1px solid var(--edge);display:grid;place-items:center;margin:10px 0}
+#rig-concepts .radar .radar-face::before {content:"";position:absolute;inset:50% 0 auto;height:1px;background:var(--edge)}
+#rig-concepts .radar .radar-face::after {content:"";position:absolute;inset:0 auto 0 50%;width:1px;background:var(--edge)}
+#rig-concepts .radar .radar-center {z-index:1;background:var(--bg);padding:14px;text-align:center;border-radius:8px}
+#rig-concepts .radar .radar-center .freq {font-size:25px}
+#rig-concepts .radar .freq {font-size:24px}
+#rig-concepts .radar .radar-core {text-align:center}
+#rig-concepts .radar .radar-bottom {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#rig-concepts .radar .meter-line {grid-template-columns:30px 1fr 60px}
+#rig-concepts .quiet {--bg:#f5f4ef;--panel:#f5f4ef;--ink:#26332f;--muted:#67756e;--edge:#d3d9cf;--accent:#51775c;--wash:#e1e8dc;--radius:20px}
+#rig-concepts .quiet .chrome {border:0}
+#rig-concepts .quiet .body {padding:25px 38px;gap:26px}
+#rig-concepts .quiet .quiet-hero {text-align:center;padding:12px 0 18px}
+#rig-concepts .quiet .quiet-hero .freq {font-size:clamp(32px,7vw,70px);font-family:Georgia,serif;letter-spacing:-.04em}
+#rig-concepts .quiet .quiet-hero .controls {justify-content:center;margin-top:18px}
+#rig-concepts .quiet .quiet-meters {display:grid;grid-template-columns:repeat(4,1fr);gap:24px;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:18px 0}
+#rig-concepts .quiet .meter-line {display:flex;flex-direction:column;gap:9px;margin:0;align-items:flex-start}
+#rig-concepts .quiet .meter-line output {font:500 22px Georgia,serif;order:0}
+#rig-concepts .quiet .meter-line .track {order:1;width:100%;height:3px}
+#rig-concepts .quiet .scale {display:none}
+#rig-concepts .quiet .quiet-bottom {display:grid;grid-template-columns:1fr 1.4fr;gap:30px;align-items:center}
+#rig-concepts .quiet .module {border:0;padding:0}
+#rig-concepts .quiet .slider-set {grid-template-columns:1fr 1fr;gap:16px}
+#rig-concepts .play {--bg:#f7eacb;--panel:#fffcf0;--ink:#253a43;--muted:#586970;--edge:#253a43;--accent:#246dca;--wash:#d7e6f3;--radius:17px;border:2px solid var(--edge)}
+#rig-concepts .play .chrome {border-bottom:2px solid var(--edge)}
+#rig-concepts .play .body {grid-template-columns:1.3fr 1fr;gap:17px}
+#rig-concepts .play .module {border:2px solid var(--edge);box-shadow:4px 4px 0 var(--edge)}
+#rig-concepts .play .vfo-main {background:#c8ddff;--panel:#e4eeff;--wash:#b1cdf4;transform:rotate(-1deg)}
+#rig-concepts .play .vfo-alt {background:#f5c9bd;--panel:#fce4db;--accent:#9d4e3b;--wash:#efb19e;align-self:center;transform:rotate(1deg)}
+#rig-concepts .play .vfo-alt .freq {font-size:29px}
+#rig-concepts .play .meters {background:#cde5cd;--accent:#35734c;--wash:#b6d5b9}
+#rig-concepts .play .sliders {background:#e3d7f3;--accent:#7052a4;--wash:#cbb9e4}
+#rig-concepts .play .radio-actions {grid-column:1/-1;justify-content:center;padding:8px}
+#rig-concepts .play .rig button {border-width:2px}
+#rig-concepts .circuit {--bg:#132c48;--panel:#173755;--ink:#e3eef5;--muted:#9bb7ce;--edge:#40617c;--accent:#e6b967;--wash:#304d63;--radius:0px;background-image:linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:20px 20px}
+#rig-concepts .circuit .body {grid-template-columns:1fr 36px 1.2fr 36px 1fr;gap:0;align-items:center;padding:28px 18px}
+#rig-concepts .circuit .signal-wire {height:1px;background:var(--accent);position:relative}
+#rig-concepts .circuit .signal-wire::after {content:"";width:6px;height:6px;border:1px solid var(--accent);border-radius:50%;position:absolute;right:-3px;top:-3px;background:var(--bg)}
+#rig-concepts .circuit .freq {font-size:26px}
+#rig-concepts .circuit .oscillators {display:grid;gap:18px}
+#rig-concepts .circuit .module {border-style:dashed;padding:13px}
+#rig-concepts .circuit .processing {display:grid;gap:20px}
+#rig-concepts .circuit .signal-name {text-align:center;font:10px ui-monospace,monospace;color:var(--muted);margin-bottom:12px}
+#rig-concepts .circuit .output-bank {display:grid;gap:16px}
+#rig-concepts .circuit .meter-line {grid-template-columns:27px 1fr 58px;gap:6px}
+#rig-concepts .circuit .routing {grid-column:1/-1;border-top:1px solid var(--edge);margin-top:24px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+@media(max-width:760px){
+ #rig-concepts .flight .body {grid-template-columns:1fr 1fr} #rig-concepts .flight .telemetry{grid-column:2;grid-row:2} #rig-concepts .flight .sliders{grid-column:1/-1} #rig-concepts .flight .slider-set{grid-template-columns:repeat(4,1fr)}
+ #rig-concepts .radar .body{grid-template-columns:1fr 1.4fr} #rig-concepts .radar .radar-gains{grid-column:1/-1} #rig-concepts .radar .slider-set{grid-template-columns:repeat(4,1fr)}
+ #rig-concepts .circuit .body{grid-template-columns:1fr 20px 1fr} #rig-concepts .circuit .second-wire{display:none} #rig-concepts .circuit .output-bank{grid-column:1/-1;grid-template-columns:1fr 1fr;margin-top:24px}
+ #rig-concepts .heritage .tuning .dial{display:none} #rig-concepts .heritage .freq{font-size:26px}
+}
+@media(max-width:520px){
+ #rig-concepts .rig{min-height:0} #rig-concepts .chrome{padding:12px;align-items:flex-start} #rig-concepts .status{flex-wrap:wrap;justify-content:flex-end;max-width:110px} #rig-concepts .body{padding:14px;gap:18px}
+ #rig-concepts .vfos,#rig-concepts .lower{grid-template-columns:1fr} #rig-concepts .freq{font-size:31px} #rig-concepts .module{padding:14px} #rig-concepts .identity{max-width:190px}
+ #rig-concepts .flight .body{grid-template-columns:1fr} #rig-concepts .flight .telemetry,#rig-concepts .flight .sliders{grid-column:1;grid-row:auto} #rig-concepts .flight .slider-set{grid-template-columns:1fr 1fr} #rig-concepts .flight .vfo-stack{grid-template-columns:1fr} #rig-concepts .flight .command{flex-wrap:wrap}
+ #rig-concepts .terminal .body{grid-template-columns:1fr} #rig-concepts .terminal .terminal-bottom{flex-wrap:wrap} #rig-concepts .terminal .freq{font-size:30px}
+ #rig-concepts .arcade .body{grid-template-columns:1fr} #rig-concepts .arcade .screen{padding:12px;border-width:7px} #rig-concepts .arcade .screen .vfos{grid-template-columns:1fr;gap:20px} #rig-concepts .arcade .screen .freq{font-size:29px} #rig-concepts .arcade .slider-set{grid-template-columns:1fr 1fr}
+ #rig-concepts .studio .body{grid-template-columns:1fr} #rig-concepts .studio .rack{grid-column:1;grid-template-columns:1fr} #rig-concepts .studio .fader-bank{grid-column:1;grid-row:auto} #rig-concepts .studio .meters{grid-column:1} #rig-concepts .studio .slider-set{height:190px} #rig-concepts .studio input[type=range]{height:130px} #rig-concepts .studio .studio-head{flex-wrap:wrap;gap:12px}
+ #rig-concepts .heritage .body{grid-template-columns:1fr} #rig-concepts .heritage .analog-bank{grid-template-columns:1fr 1fr} #rig-concepts .heritage .tuning .dial{display:grid} #rig-concepts .heritage .tuning{flex-wrap:wrap}
+ #rig-concepts .radar .body{grid-template-columns:1fr} #rig-concepts .radar .radar-bottom{grid-template-columns:1fr} #rig-concepts .radar .slider-set{grid-template-columns:1fr 1fr} #rig-concepts .radar .radar-face{max-width:280px;margin:0 auto 14px} #rig-concepts .radar .radar-core{min-width:0}
+ #rig-concepts .quiet .body{padding:20px} #rig-concepts .quiet .quiet-meters{grid-template-columns:1fr 1fr} #rig-concepts .quiet .quiet-bottom{grid-template-columns:1fr} #rig-concepts .quiet .quiet-hero .freq{font-size:35px}
+ #rig-concepts .play .body{grid-template-columns:1fr} #rig-concepts .play .freq{font-size:30px}
+ #rig-concepts .circuit .body{grid-template-columns:1fr;gap:18px} #rig-concepts .circuit .signal-wire{display:none} #rig-concepts .circuit .output-bank{grid-template-columns:1fr;margin-top:0} #rig-concepts .circuit .routing{flex-wrap:wrap;margin-top:0}
+}
+@media(pointer:coarse){#rig-concepts .rig button,#rig-concepts .rig select{min-height:44px} #rig-concepts input[type=range]{min-height:30px}}
+</style>
+<script>
+(() => {
+ const root=document.getElementById('rig-concepts');
+ const names={bench:['BENCH / 891','Precise · modular · instrument-grade'],flight:['FLRIG / FLIGHT DECK','Telemetry first · split station architecture'],terminal:['flrig : tty.radio','Keyboard-first · text as the interface'],arcade:['POCKET RIG','A little more play on the air'],studio:['NIGHT STUDIO','Mixing-desk ergonomics · meters and faders'],heritage:['FLRIG • HERITAGE','Analog character · digital precision'],radar:['RADAR ROOM','A central tuning dial with satellite controls'],quiet:['flrig / quiet','Frequency first · calm supporting controls'],play:['SIGNAL PLAYGROUND','Color-coded modules · tactile controls'],circuit:['FLRIG / SIGNAL PATH','Oscillators → processing → measurement']};
+ const meterData=[['S','S7',62],['PWR','42 W',42],['ALC','35 %',35],['SWR','1.5:1',22]];
+ const meters=()=>`<div class="meter-lines">${meterData.map(([n,v,l])=>`<div class="meter-line"><span>${n}</span><div class="track"><div class="fill" style="--level:${l}%"></div></div><output>${v}</output></div>`).join('')}</div>`;
+ const head=(t)=>`<div class="module-head"><span>${t}</span><span class="grip" aria-hidden="true">⠿</span></div>`;
+ const sliderFields=[['AF gain',65],['RF gain',80],['RF power',42],['Squelch',10]];
+ const sliders=()=>`<div class="slider-set">${sliderFields.map(([n,v])=>`<label><span class="slider-label"><span>${n}</span><output>${v}</output></span><input aria-label="${n}" type="range" min="0" max="100" value="${v}" step="5"></label>`).join('')}</div>`;
+ const modes=()=>`<select aria-label="Operating mode"><option>USB</option><option>LSB</option><option>CW</option><option>AM</option><option>FM</option><option>DATA</option></select><select aria-label="Bandwidth"><option>2.4 kHz</option><option>1.8 kHz</option><option>3.0 kHz</option><option>500 Hz</option></select>`;
+ const vfo=(b=false)=>`${head(b?'VFO B · standby':'VFO A · receive')}<div class="freq" data-frequency="${b?'7074000':'14074000'}" ${b?'':'data-main'}>${b?'07.074.000':'14.074.000'}<small>Hz</small></div><div class="vfo-foot"><div class="controls">${b?'<button type="button" data-swap>A ⇄ B</button>':modes()}</div>${b?'':`<div class="controls"><button type="button" data-tune="-1" aria-label="Tune down">−</button><button type="button" data-tune="1" aria-label="Tune up">+</button></div>`}</div>`;
+ const actions=()=>`<div class="radio-actions"><button type="button" data-toggle aria-pressed="false">SPLIT</button><button type="button" data-toggle aria-pressed="false">RIT</button><button type="button" data-toggle aria-pressed="false">NB</button><button type="button" class="ptt" data-ptt aria-pressed="false">PTT</button></div>`;
+ const module=(c,title,content)=>`<div class="module ${c}">${title?head(title):''}${content}</div>`;
+ const dial=()=>'<div class="dial-wrap"><div class="dial" aria-label="Tuning dial"><span>100 Hz</span></div><div class="controls" style="justify-content:center"><button type="button" data-tune="-1">−</button><button type="button" data-tune="1">+</button></div></div>';
+ const layouts={
+ bench:()=>`<div class="vfos">${module('vfo','',vfo())}${module('vfo secondary','',vfo(true))}</div><div class="lower">${module('meters','Signal / transmit',meters())}${module('sliders','Gain / filters',sliders())}</div>${actions()}`,
+ flight:()=>`<div class="command"><div><div class="hero-label">STATION 01 / HF TRANSCEIVER</div><div class="big-title">Operations ready</div></div>${actions()}</div><div class="vfo-stack">${module('','',vfo())}${module('','',vfo(true))}</div>${module('telemetry','Telemetry',meters())}${module('sliders','Control surfaces',sliders())}<div class="dispatch"><span class="caption">RX CHAIN / ANT 1 / AGC AUTO</span><span class="caption">CAT · 38,400 baud</span></div>`,
+ terminal:()=>`<div class="command-line">$ rigctl --model FT-891 &nbsp; <span style="opacity:.65">// interactive session</span></div><div class="terminal-vfos">${module('','[ A ] oscillator',vfo())}${module('','[ B ] oscillator',vfo(true))}</div><div style="display:grid;gap:25px">${module('meters','[ telemetry ]',meters())}${module('sliders','[ levels ]',sliders())}</div><div class="terminal-bottom"><span class="caption">&gt; tune 14.074000 MHz _</span>${actions()}</div>`,
+ arcade:()=>`<div class="screen"><div class="vfos">${module('','',vfo())}${module('secondary','',vfo(true))}</div><div class="meters">${meters()}</div></div><div><div class="dpad"><button type="button" data-tune="10" aria-label="Tune up ten steps">↑</button><button type="button" data-tune="-1" aria-label="Tune down">←</button><span></span><button type="button" data-tune="1" aria-label="Tune up">→</button><button type="button" data-tune="-10" aria-label="Tune down ten steps">↓</button></div><div class="play-actions"><button type="button" data-toggle aria-pressed="false">SPLIT</button><button type="button" class="ptt" data-ptt aria-pressed="false">PTT</button></div></div>${module('','Level select',sliders())}`,
+ studio:()=>`<div class="studio-head"><div><div class="hero-label">HF PERFORMANCE CONSOLE</div><div class="big-title">On frequency.</div></div>${actions()}</div><div class="rack">${module('','',vfo())}${module('','',vfo(true))}</div>${module('fader-bank','Channel strip',sliders())}${module('meters','Master metering',meters())}`,
+ heritage:()=>`<div class="analog-bank">${meterData.map(([n,v,l],i)=>`<div class="analog"><small>${n}</small><div class="arc"><div class="needle" style="--angle:${[-15,-8,-22,-32][i]}deg"></div></div><output>${v}</output><small>${['SIGNAL','WATTS','LEVEL','RATIO'][i]}</small></div>`).join('')}</div>${module('','Main tuning',`<div class="tuning"><div>${vfo()}</div>${dial()}</div><hr style="border:0;border-top:1px solid var(--edge);margin:20px 0">${vfo(true)}`)}${module('','Receiver controls',sliders()+`<div style="margin-top:22px">${actions()}</div>`)}`,
+ radar:()=>`${module('','Auxiliary oscillator',vfo(true)+`<div style="margin-top:28px">${actions()}</div>`)}<div class="radar-core"><div class="hero-label">MAIN TUNING / HF</div><div class="radar-face"><div class="radar-center"><div class="hero-label">VFO A · RX</div><div class="freq" data-frequency="14074000" data-main>14.074.000</div><span class="caption">Hz</span></div></div><div class="controls" style="justify-content:center">${modes()}<button type="button" data-tune="-1">−</button><button type="button" data-tune="1">+</button></div></div>${module('radar-gains','Receiver gain',sliders())}<div class="radar-bottom">${module('','Signal / transmit',meters())}<div class="dial-wrap"><span class="caption">TUNING RESOLUTION</span>${dial()}</div></div>`,
+ quiet:()=>`<div class="quiet-hero"><div class="hero-label">VFO A · RECEIVING</div><div class="freq" data-frequency="14074000" data-main>14.074.000<small>Hz</small></div><div class="controls">${modes()}<button type="button" data-tune="-1">− 100 Hz</button><button type="button" data-tune="1">+ 100 Hz</button></div></div><div class="quiet-meters">${meterData.map(([n,v,l])=>`<div class="meter-line"><span>${n}</span><output>${v}</output><div class="track"><div class="fill" style="--level:${l}%"></div></div></div>`).join('')}</div><div class="quiet-bottom">${module('','',vfo(true))}${module('','Levels',sliders())}</div>${actions()}`,
+ play:()=>`${module('vfo-main','',vfo())}${module('vfo-alt','',vfo(true))}${module('meters','How’s the signal?',meters())}${module('sliders','Make some adjustments',sliders())}${actions()}`,
+ circuit:()=>`<div class="oscillators"><div class="signal-name">01 / FREQUENCY SOURCE</div>${module('','',vfo())}${module('','',vfo(true))}</div><div class="signal-wire"></div><div class="processing"><div class="signal-name">02 / RECEIVER & TRANSMITTER</div>${module('','Gain stage',sliders())}${module('','Mode / filtering',`<div class="controls">${modes()}</div>`)}</div><div class="signal-wire second-wire"></div><div class="output-bank"><div class="signal-name">03 / MEASUREMENT</div>${module('','Meter taps',meters())}${module('','Transmit gate','<button type="button" class="ptt" data-ptt aria-pressed="false">PTT</button>')}</div><div class="routing"><span class="caption">VFO → MIXER → IF → AF / RF OUT</span>${actions()}</div>`
+ };
+ const restore=window.openai?.widgetState?.privateContent||{};
+ root.querySelectorAll('[data-design]').forEach(section=>{
+  const id=section.dataset.design,[name,tag]=names[id];
+  section.id="concept-"+id;
+  section.innerHTML=`<h2 class="concept-heading">${section.dataset.variant}</h2><div class="rig ${id}" aria-label="${name}"><header class="chrome"><div><div class="brand">${name}</div><div class="identity">${tag}</div></div><div class="status"><span class="lamp"></span><span data-status>RX</span><span>FT-891 · DEMO</span></div></header><div class="body">${layouts[id]()}</div><footer class="foot"><span>Radio ▾ &nbsp; Settings ▾ &nbsp; Arrange ⠿</span><label>Slider snap <select data-snap aria-label="Slider increment"><option>1</option><option selected>5</option><option>10</option></select></label><span>100 Hz / step</span></footer></div>`;
+  const rig=section.querySelector('.rig');
+  function save(){if(window.openai?.setWidgetState){const snapshots={};root.querySelectorAll('[data-design]').forEach(s=>{snapshots[s.dataset.design]={snap:s.querySelector('[data-snap]').value,levels:[...s.querySelectorAll('input[type=range]')].map(x=>+x.value)};});window.openai.setWidgetState({modelContent:{concepts:Object.values(names).map(n=>n[0])},privateContent:snapshots}).catch(()=>{});}}
+  if(restore[id]){rig.querySelector('[data-snap]').value=String(restore[id].snap||5);rig.querySelectorAll('input[type=range]').forEach((x,i)=>{x.step=restore[id].snap||5;if(Number.isFinite(restore[id].levels?.[i])){x.value=restore[id].levels[i];x.closest('label').querySelector('output').textContent=x.value;}});}
+  rig.addEventListener('input',e=>{if(e.target.matches('input[type=range]')){e.target.closest('label').querySelector('output').textContent=e.target.value;}});
+  rig.addEventListener('change',e=>{if(e.target.matches('[data-snap]'))rig.querySelectorAll('input[type=range]').forEach(x=>x.step=e.target.value);save();});
+  rig.addEventListener('click',e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.hasAttribute('data-toggle'))b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+   if(b.hasAttribute('data-ptt')){const tx=b.getAttribute('aria-pressed')!=='true';rig.querySelectorAll('[data-ptt]').forEach(x=>{x.setAttribute('aria-pressed',tx);x.textContent=tx?'TX PREVIEW':'PTT';});rig.querySelector('[data-status]').textContent=tx?'TX PREVIEW':'RX';}
+   if(b.hasAttribute('data-tune')){const f=rig.querySelector('[data-main]');const n=Math.max(0,+f.dataset.frequency+100*+b.dataset.tune);f.dataset.frequency=n;f.innerHTML=n.toString().padStart(8,'0').replace(/(\d{2})(\d{3})(\d{3})/,'$1.$2.$3')+'<small>Hz</small>';}
+   if(b.hasAttribute('data-swap')){const fs=rig.querySelectorAll('[data-frequency]');if(fs.length===2){const a=fs[0].dataset.frequency,z=fs[0].innerHTML;fs[0].dataset.frequency=fs[1].dataset.frequency;fs[0].innerHTML=fs[1].innerHTML;fs[1].dataset.frequency=a;fs[1].innerHTML=z;}}
+  });
+  if(globalThis.Tweak){const st={radius:parseInt(getComputedStyle(rig).getPropertyValue('--radius'))||0,accent:getComputedStyle(rig).getPropertyValue('--accent').trim()};const t=new Tweak({container:rig,onChange:()=>{rig.style.setProperty('--radius',st.radius+'px');rig.style.setProperty('--accent',st.accent);}});t.addSlider(st,'radius',{label:'Corner radius',min:0,max:24,unit:'px'});t.addColorPicker(st,'accent',{label:'Control accent',reference:'--accent'});}
+ });
+ const index=document.createElement('nav');
+ index.className='concept-index';index.setAttribute('aria-label','Jump to a UI concept');
+ root.querySelectorAll('[data-design]').forEach((s,i)=>{const a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+s.dataset.variant;index.append(a);});
+ root.prepend(index);
+})();
+</script>

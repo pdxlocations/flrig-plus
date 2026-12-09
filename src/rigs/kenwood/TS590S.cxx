@@ -1490,6 +1490,7 @@ int RIG_TS590S::get_swr(void)
 
 	replystr[p + 7] = 0;
 	mtr = atoi(&replystr[p + 3]);
+	record_swr_raw(mtr);
 	mtr *= 50;
 	mtr /= 15;
 	if (mtr > 100) mtr = 100;

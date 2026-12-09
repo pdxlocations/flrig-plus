@@ -79,6 +79,8 @@
 //#include "xml_io.h"
 #include "serial.h"
 #include "ui.h"
+#include "rig_meters.h"
+#include "workspace.h"
 #include "icons.h"
 #include "cwio.h"
 #include "cwioUI.h"
@@ -349,6 +351,7 @@ void close_controls(void*)
 
 void startup(void*)
 {
+	Fl::add_timeout(0.25,workspace_initialize);
 	initStatusConfigDialog();
 
 	if (iconified)
@@ -624,6 +627,7 @@ int main (int argc, char *argv[])
 		default :
 			break;
 	}
+	workspace_prepare_window();
 	mainwindow->xclass(KNAME);
 
 #if defined(__WIN32__)
@@ -661,6 +665,10 @@ int main (int argc, char *argv[])
 
 	Fl::add_timeout(0.1, startup);
 
+	// FLTK reloads scheme boxes while showing the first window. Apply the
+	// compact control faces after that reload, preserving their geometry.
+	modern_control_style();
+	mainwindow->redraw();
 	return Fl::run();
 
 }

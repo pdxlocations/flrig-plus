@@ -22,6 +22,7 @@
 #define _FT891_H
 
 #include "rigbase.h"
+#include "yaesu/FT891_swr.h"
 
 class RIG_FT891 : public rigbase {
 private:

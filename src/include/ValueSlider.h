@@ -29,6 +29,8 @@
 
 class Fl_Wheel_Slider : public Fl_Slider
 {
+protected:
+	void draw();
 private:
 	bool reverse_;
 public:
@@ -41,6 +43,8 @@ public:
 
 class Fl_Wheel_Value_Slider : public Fl_Value_Slider
 {
+protected:
+	void draw();
 private:
 	bool reverse_;
 public:

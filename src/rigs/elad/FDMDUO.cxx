@@ -288,6 +288,7 @@ int RIG_FDMDUO::get_swr()
 	double swr = 0.0;
 	if (p != std::string::npos)
 		swr = atoi(&replystr[p+4]) + atoi(&replystr[p+7]) / 100.0;
+	record_swr_ratio(swr);
 	swr -= 1.0;
 	if (swr < 0) swr = 0;
 	swr *= 25;

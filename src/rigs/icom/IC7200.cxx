@@ -569,6 +569,7 @@ int RIG_IC7200::get_swr(void)
 	if (waitFOR(9, "get swr")) {
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
+			record_swr_raw(fm_bcd(replystr.substr(p+6), 3));
 			mtr = fm_bcd(replystr.substr(p+6), 3);
 			mtr = (int)ceil(mtr /2.55);
 			if (mtr > 100) mtr = 100;

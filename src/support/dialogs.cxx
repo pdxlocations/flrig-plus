@@ -19,6 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "config.h"
+#include "workspace.h"
 #include "compat.h" // Must precede all FL includes
 
 #include <FL/Fl.H>
@@ -1190,6 +1191,8 @@ void cb_reset_display_dialog()
 void cbOkDisplayDialog()
 {
 	setColors();
+	workspace_set_slider_step(workspace_slider_step_choice->value()==2?10:workspace_slider_step_choice->value()==1?5:1);
+	workspace_settings(workspace_enabled_choice->value(),workspace_theme_choice->value());
 	dlgDisplayConfig->hide();
 }
 
@@ -1202,6 +1205,10 @@ void setDisplayColors()
 {
 	if (dlgDisplayConfig == NULL)
 		return;
+
+	workspace_theme_choice->value(workspace_theme());
+	workspace_slider_step_choice->value(workspace_slider_step()==10?2:workspace_slider_step()==5?1:0);
+	workspace_enabled_choice->value(workspace_enabled());
 
 	swrRed = progStatus.swrRed;
 	swrGreen = progStatus.swrGreen;
@@ -1337,6 +1344,7 @@ void openMemoryDialog()
 
 void show_controls()
 {
+	WorkspaceLegacyGuard workspace_guard;
 	Fl_Widget * vtab = (Fl_Widget *)0;
 	if (tabsGeneric && !progStatus.visible_tab.empty()) {
 		Fl_Widget * const *vtabs = tabsGeneric->array();

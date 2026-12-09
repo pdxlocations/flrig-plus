@@ -1,0 +1,91 @@
+SWR conversion coverage
+=======================
+Hamlib revision: 16566907d2cee837d3be85edc7895676e53a2b09 (2026-12-07)
+https://github.com/Hamlib/Hamlib/tree/16566907d2cee837d3be85edc7895676e53a2b09
+
+Curves use the original raw readings before flrig's legacy scaling, rounding or
+nonlinear display mapping. Tables with identical data are shared. Modern Yaesu
+FTdx10/FTdx101/FT-710 use their model-specific eight-point curve; other new-CAT
+Yaesu rigs use the default curve selected by Hamlib. Icom model tables in this
+revision equal its default Icom curve. No extra CAT queries are issued.
+
+Native means the protocol already supplies a ratio or flrig computes it from
+forward/reflected measurements. Applying a meter calibration again would distort
+that ratio. TT-538 uses Hamlib's forward/reflected formula. Unavailable means
+Hamlib has no usable conversion or the existing driver supplies no SWR data;
+relative readings remain available. No calibration is guessed for these models. TS-590SG and TS-2000 have upstream
+curves included, but their existing flrig getter is unavailable; a ratio will
+remain unavailable until those drivers supply a reading.
+
+Readouts are approximate (~). Values at a curve's upper endpoint use + to
+indicate saturation (e.g. ~6+:1). Meter bars and XML-RPC values keep their legacy
+units. Read failures clear the ratio instead of retaining the last good match.
+
+Radio	Conversion	Source or reason
+Eagle	native	Existing forward/reflected measurement ratio; no matching Hamlib calibration table
+FDM DUO	native	Existing protocol SWR ratio; no Hamlib calibration table
+FLEX1500	native	Existing protocol SWR ratio; no Hamlib calibration table
+FT-1000MP	unavailable	Hamlib returns a normalized fraction, not a usable SWR ratio curve
+FT-1000MP-A	unavailable	Hamlib returns a normalized fraction, not a usable SWR ratio curve
+FT-100D	native	Existing forward/reflected measurement ratio; no matching Hamlib calibration table
+FT-2000	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FT-450	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FT-450D	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FT-710	yaesu_modern	rigs/yaesu/ftdx10.h#FTDX10_SWR_CAL
+FT-817	ft817	rigs/yaesu/ft817.c#FT817_SWR_CAL
+FT-817BB	ft817	rigs/yaesu/ft817.c#FT817_SWR_CAL
+FT-818ND	ft817	rigs/yaesu/ft817.c#FT817_SWR_CAL
+FT-891	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FT-950	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FT-990	unavailable	Existing flrig SWR getter is a stub or inherited unavailable getter
+FT-990A	unavailable	Existing flrig SWR getter is a stub or inherited unavailable getter
+FT-991	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FT-991A	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FTdx10	yaesu_modern	rigs/yaesu/ftdx10.h#FTDX10_SWR_CAL
+FTdx101D	yaesu_modern	rigs/yaesu/ftdx10.h#FTDX10_SWR_CAL
+FTdx101MP	yaesu_modern	rigs/yaesu/ftdx10.h#FTDX10_SWR_CAL
+FTdx1200	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FTdx3000	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FTdx5000	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+FTdx9000	yaesu	rigs/yaesu/newcat.c#yaesu_default_swr_cal
+IC-7000	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-703	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-705	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7100	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7200	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7300	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7410	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-746PRO	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-756PRO	unavailable	Existing flrig SWR getter is a stub or inherited unavailable getter
+IC-756PRO-II	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-756PRO-III	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7600	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7610	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7700	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7800	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-7851	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-9100	icom	rigs/icom/icom.c#icom_default_swr_cal
+IC-910H	unavailable	Existing flrig SWR getter is a stub or inherited unavailable getter
+IC-9700	icom	rigs/icom/icom.c#icom_default_swr_cal
+KX3	native	rigs/kenwood/k3.c#k3_get_level: SW is already ratio x10
+Omni-VII	native	Existing forward/reflected measurement ratio; no matching Hamlib calibration table
+Orion-II	native	Existing forward/reflected measurement ratio; no matching Hamlib calibration table
+PowerSDR	native	Existing protocol SWR ratio; no Hamlib calibration table
+SunSDR2-DX/TCI	native	rigs/tci/tci2.c: TX_SENSORS supplies a ratio
+SunSDR2-Pro/TCI	native	rigs/tci/tci2.c: TX_SENSORS supplies a ratio
+TS-2000	ts2000	rigs/kenwood/ts2000.c#TS2000_SWR_CAL
+TS-450S	unavailable	No SWR conversion in matching Hamlib get_level backend
+TS-480HX	ts480	rigs/kenwood/ts480.c#TS480_SWR_CAL
+TS-480SAT	ts480	rigs/kenwood/ts480.c#TS480_SWR_CAL
+TS-570	unavailable	No SWR conversion in matching Hamlib get_level backend
+TS-590S	ts590	rigs/kenwood/ts590.c#TS590_SWR_CAL
+TS-590SG	ts590	rigs/kenwood/ts590.c#TS590_SWR_CAL
+TS-850	ts850	rigs/kenwood/ts850.c#ts850_get_level
+TS-890S	ts890	rigs/kenwood/ts890s.c#TS890_SWR_CAL
+TS-950	unavailable	No SWR conversion in matching Hamlib get_level backend
+TS-990	ts990	rigs/kenwood/ts990s.c#TS990S_SWR_CAL
+TT-516	native	Existing forward/reflected measurement ratio; no matching Hamlib calibration table
+TT-538	native	rigs/tentec/jupiter.c#tt538_get_level: forward/reflected formula
+TT-550	native	Existing forward/reflected measurement ratio; no matching Hamlib calibration table
+X6100	icom	rigs/icom/icom.c#icom_default_swr_cal
+Xiegu-G90	icom	rigs/icom/icom.c#icom_default_swr_cal

@@ -407,68 +407,68 @@ status progStatus = {
 
 // =========================
 
-	232,		// int	 bg_red;
-	255,		// int	 bg_green;
-	232,		// int	 bg_blue;
+	244,		// int	 bg_red;
+	248,		// int	 bg_green;
+	250,		// int	 bg_blue;
 
-	0,			// int	 fg_red;
-	0,			// int	 fg_green;
-	0,			// int	 fg_blue;
+	25,			// int	 fg_red;
+	44,			// int	 fg_green;
+	57,			// int	 fg_blue;
 
-	148,		// int	swrRed;
-	0,			// int	swrGreen;
-	148,		// int	swrBlue;
+	192,		// int	swrRed;
+	112,			// int	swrGreen;
+	24,		// int	swrBlue;
 
-	180,		// int	pwrRed;
-	0,			// int	pwrGreen;
-	0,			// int	pwrBlue;
+	30,		// int	pwrRed;
+	122,			// int	pwrGreen;
+	166,			// int	pwrBlue;
 
-	0,			// int	smeterRed;
-	180,		// int	smeterGreen;
-	0,			//int	smeterBlue;
+	16,			// int	smeterRed;
+	148,		// int	smeterGreen;
+	122,		//int	smeterBlue;
 
-	255,		// int	peakRed;
-	0,			// int	peakGreen;
-	0,			// int	peakBlue;
+	214,		// int	peakRed;
+	76,			// int	peakGreen;
+	59,			// int	peakBlue;
 
 	0,			// int	voltRed;
 	0,			// int	voltGreen;
 	255,		// int	voltBlue;
 	0,			// int	display_voltmeter;
 
-	0,			// int	fg_sys_red;
-	0,			// int	fg_sys_green;
-	0,			// int	fg_sys_blue;
+	25,			// int	fg_sys_red;
+	44,			// int	fg_sys_green;
+	57,			// int	fg_sys_blue;
 
-	0xc0,		// int	bg_sys_red;
-	0xc0,		// int	bg_sys_green;
-	0xc0,		// int	bg_sys_blue;
+	226,		// int	bg_sys_red;
+	232,		// int	bg_sys_green;
+	238,		// int	bg_sys_blue;
 
-	255,		// int	bg2_sys_red;
-	255,		// int	bg2_sys_green;
-	255,		// int	bg2_sys_blue;
+	250,		// int	bg2_sys_red;
+	252,		// int	bg2_sys_green;
+	254,		// int	bg2_sys_blue;
 
-	232,		// int		slider_red;
-	255,		// int		slider_green;
-	232,		// int		slider_blue;
+	244,		// int		slider_red;
+	248,		// int		slider_green;
+	250,		// int		slider_blue;
 
-	0,			// int		slider_btn_red;
-	0,			// int		slider_btn_green;
-	128,		// int		slider_btn_blue;
+	30,			// int		slider_btn_red;
+	122,			// int		slider_btn_green;
+	166,		// int		slider_btn_blue;
 
-	255,		// int		lighted_btn_red;
-	255,		// int		lighted_btn_green;
-	0,			// int		lighted_btn_blue;
+	16,		// int		lighted_btn_red;
+	172,		// int		lighted_btn_green;
+	144,			// int		lighted_btn_blue;
 
-	230,		// int		tab_red;
-	230,		// int		tab_green;
-	230,		// int		tab_blue;
+	226,		// int		tab_red;
+	232,		// int		tab_green;
+	238,		// int		tab_blue;
 
 	FL_COURIER,	// Fl_Font fontnbr;
 
 	false,		// bool	 tooltips;
 
-	"base",		// std::string ui_scheme
+	"gtk+",		// std::string ui_scheme
 
 //	"7362",		// std::string server_port
 //	"127.0.0.1",// std::string server_address

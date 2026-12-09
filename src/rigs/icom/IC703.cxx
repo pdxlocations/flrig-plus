@@ -380,8 +380,10 @@ int RIG_IC703::get_swr()
 	resp.append("\x15\x12");
 	if (waitFOR(9, "get swr")) {
 		size_t p = replystr.rfind(resp);
-		if (p != std::string::npos)
+		if (p != std::string::npos) {
+			record_swr_raw(fm_bcd(replystr.substr(p+6), 3));
 			return (int)ceil(fm_bcd(replystr.substr(p+6), 3) * 100 / 255);
+		}
 	}
 	return -1;
 }

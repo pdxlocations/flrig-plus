@@ -121,6 +121,14 @@ clean-local:
 
 # Sources that we build. It is OK to have headers here.
 flrig_SOURCES += \
+	UI/rig_meters.cxx \
+	UI/workspace.cxx \
+	include/workspace.h \
+	include/slider_snap.h \
+	include/rig_meters.h \
+	include/swr_calibration.h \
+	include/yaesu/FT891_swr.h \
+	include/yaesu/FT891_power.h \
 	rigs/rigbase.cxx \
 	rigs/rigs.cxx \
 	rigs/elad/FDMDUO.cxx \
@@ -499,3 +507,13 @@ EXTRA_DIST += \
 	$(srcdir)/../scripts/mkappbundle.sh \
 	$(FLRIG_WIN32_SRC) \
 	$(FLRIG_FL_SRC)
+
+# GUI integration smoke test. Run explicitly with an isolated --config-dir and
+# --test; building it does not start a GUI or contact a radio.
+check_PROGRAMS = workspace-smoke
+workspace_smoke_SOURCES = ../tests/workspace_smoke.cxx
+workspace_smoke_CPPFLAGS = $(flrig_CPPFLAGS)
+workspace_smoke_CXXFLAGS = $(flrig_CXXFLAGS)
+workspace_smoke_LDFLAGS = $(flrig_LDFLAGS)
+workspace_smoke_LDADD = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS)) $(flrig_LDADD)
+workspace_smoke_DEPENDENCIES = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS))

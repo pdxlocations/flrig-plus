@@ -94,10 +94,14 @@ enum {ALPHA_SORT, SERIAL_SORT};
 	void			*retdata;
 	int				idx;
 	Fl_Color		_color;
+	bool flat_;
 	void			insert(const char *, void *);
 
 public:
 
+protected:
+	void draw();
+public:
 	Fl_ComboBox (int x, int y, int w, int h, const char *lbl = 0,
 		int wtype = COMBOBOX);
 	~Fl_ComboBox();
@@ -130,6 +134,7 @@ public:
 	void textsize (uchar);
 	void textcolor (Fl_Color c);
 	void color (Fl_Color c);
+	void flat_style(bool enabled);
 	void readonly(bool yes = true);
 	int  numrows() { return numrows_; }
 	void numrows(int n) { numrows_ = n; }

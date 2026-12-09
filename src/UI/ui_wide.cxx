@@ -91,7 +91,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 		wd_grp1a = new Fl_Group(
 			wd_grp1->x(), wd_grp1->y(), 208, wd_grp1->h(), "");
 {
-		grpMeters = new Fl_Group(wd_grp1a->x(), wd_grp1a->y(), wd_grp1a->w(), wd_grp1a->h());
+		grpMeters = new RigMeters(wd_grp1a->x(), wd_grp1a->y(), wd_grp1a->w(), wd_grp1a->h());
 {
 		grpMeters->box(FL_DOWN_BOX);
 		grpMeters->color((Fl_Color)246);
@@ -247,7 +247,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 {
 				int halfwidth = (wd_grp1c->w() - 8) / 10;
 
-				btnA = new Fl_Light_Button(
+				btnA = new RigActionLightButton(
 					grp_row0a->x(), grp_row0a->y(), 
 					3 * halfwidth, grp_row0a->h(), _("vfoA"));
 				btnA->tooltip(_("Rx-A / Tx-A"));
@@ -256,7 +256,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				btnA->callback((Fl_Callback*)cb_btnA);
 				btnA->value(1);
 
-				btn_KX3_swapAB = new Fl_Button(
+				btn_KX3_swapAB = new RigActionButton(
 					grp_row0a->x(), grp_row0a->y(), 
 					3 * halfwidth, grp_row0a->h(), _("A / B"));
 				btn_KX3_swapAB->tooltip(_("Swap A/B"));
@@ -265,7 +265,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				btn_KX3_swapAB->callback((Fl_Callback*)cb_btn_KX3_swapAB);
 				btn_KX3_swapAB->hide();
 
-				btnB = new Fl_Light_Button(
+				btnB = new RigActionLightButton(
 					btnA->x() + btnA->w() + 2, btnA->y(),
 					btnA->w(), btnA->h(), _("vfoB"));
 				btnB->tooltip(_("Rx-B / Tx-B"));
@@ -274,7 +274,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				btnB->callback((Fl_Callback*)cb_btnB);
 				btnB->value(0);
 
-				btn_KX3_A2B = new Fl_Button(
+				btn_KX3_A2B = new RigActionButton(
 					btnA->x() + btnA->w() + 2, btnA->y(),
 					btnA->w(), btnA->h(), _("A -> B"));
 				btn_KX3_A2B->tooltip(_("Copy A to B"));
@@ -283,7 +283,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				btn_KX3_A2B->callback((Fl_Callback*)cb_KX3_A2B);
 				btn_KX3_A2B->hide();
 
-				btn_K3_A2B = new Fl_Button(
+				btn_K3_A2B = new RigActionButton(
 					btn_KX3_A2B->x(), btn_KX3_A2B->y(),
 					btn_KX3_A2B->w(), btn_KX3_A2B->h(), _("A -> B"));
 				btn_K3_A2B->tooltip(_("Copy A to B"));
@@ -292,13 +292,13 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				btn_K3_A2B->callback((Fl_Callback*)K3_A2B);
 				btn_K3_A2B->hide();
 
-				btn_tune_on_off = new Fl_Light_Button(
+				btn_tune_on_off = new RigActionLightButton(
 					btnB->x() + btnB->w() + 2, btnA->y(),
 					halfwidth, btnA->h(), "");
 				btn_tune_on_off->tooltip("Tuner On/Off");
 				btn_tune_on_off->callback((Fl_Callback*)cb_btn_tune_on_off);
 
-				btnTune = new Fl_Button(
+				btnTune = new RigActionButton(
 					btn_tune_on_off->x() + btn_tune_on_off->w(), btnA->y(),
 					2 * halfwidth, btnA->h(), _("Tune"));
 				btnTune->tooltip(_("Manual Tune"));
@@ -344,12 +344,12 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				opBW->readonly();
 				opBW->end();
 
-				btnFILT = new Fl_Button(xpos, ypos, 20, 20, _("1"));
+				btnFILT = new RigActionButton(xpos, ypos, 20, 20, _("1"));
 				btnFILT->callback((Fl_Callback*)cb_btnFILT);
 				btnFILT->tooltip(_("Select filter"));
 				btnFILT->hide();
 
-				btnCENTER = new Fl_Button(xpos, ypos, 20, 20, _("W"));
+				btnCENTER = new RigActionButton(xpos, ypos, 20, 20, _("W"));
 				btnCENTER->callback((Fl_Callback*)cb_btnCENTER);
 				btnCENTER->tooltip(_("Center/Wid"));
 				btnCENTER->hide();
@@ -370,7 +370,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				opCENTER->readonly();
 				opCENTER->end();
 
-				btnDSP = new Fl_Button(xpos, ypos, 20, 20, _("L"));
+				btnDSP = new RigActionButton(xpos, ypos, 20, 20, _("L"));
 				btnDSP->callback((Fl_Callback*)cb_btnDSP);
 				btnDSP->hide();
 
@@ -475,7 +475,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 						Fl_Box* bx_row1b1a = new Fl_Box(x1b, ypos, 0, 20);
 						bx_row1b1a->align(Fl_Align(FL_ALIGN_CENTER|FL_ALIGN_INSIDE));
 
-						btnAttenuator = new Fl_Light_Button(
+						btnAttenuator = new RigActionLightButton(
 							bx_row1b1a->x() + bx_row1b1a->w(), ypos, 70, 20, _("ATT"));
 						btnAttenuator->tooltip(_("Attenuator On/Off"));
 						btnAttenuator->down_box(FL_THIN_DOWN_BOX);
@@ -494,7 +494,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 						cbo_preamp->callback((Fl_Callback*)cb_cbo_preamp);
 						cbo_preamp->hide();
 
-						btnPreamp = new Fl_Light_Button(
+						btnPreamp = new RigActionLightButton(
 							btnAttenuator->x() + btnAttenuator->w() + 2, ypos, 
 							70, 20, _("PRE"));
 						btnPreamp->tooltip(_("Preamp On/Off"));
@@ -510,14 +510,14 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 						grp_row1b1a->x() + x2b, ypos, 
 						FreqDispA->w() - x2b, 20);
 
-						btnNOISE = new Fl_Light_Button(
+						btnNOISE = new RigActionLightButton(
 							grp_row1b1b->x(), ypos, 70, 20, _("NB"));
 						btnNOISE->tooltip(_("Noise Blanker On/Off"));
 						btnNOISE->down_box(FL_THIN_DOWN_BOX);
 						btnNOISE->labelsize(12);
 						btnNOISE->callback((Fl_Callback*)cb_btnNOISE);
 
-						btnAutoNotch = new Fl_Light_Button(
+						btnAutoNotch = new RigActionLightButton(
 							btnNOISE->x() + btnNOISE->w() + 2, ypos, 
 							grp_row1b1b->w() - btnNOISE->w() - 4, 20, _("AN"));
 						btnAutoNotch->tooltip(_("Auto Notch On/Off"));
@@ -540,7 +540,7 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				grp_row0a->x(), ypos,
 				grp_row0a->w(), 20);
 
-				btnAswapB = new Fl_Button(
+				btnAswapB = new RigActionButton(
 					btnA->x(), ypos,
 					btnA->w(), 20, _("A / B"));
 					btnAswapB->tooltip(_("\
@@ -553,7 +553,7 @@ CTRL  click: FreqB -> FreqA\
 				btnAswapB->labelsize(12);
 				btnAswapB->callback((Fl_Callback*)cb_btnAswapB);
 
-				btn_K3_swapAB = new Fl_Button(
+				btn_K3_swapAB = new RigActionButton(
 					btnA->x(), ypos,
 					btnA->w(), btnAswapB->h(), _("A / B"));
 				btn_K3_swapAB->tooltip(_("Left click: Swap A/B\nRight click: Copy A to B"));
@@ -570,7 +570,7 @@ CTRL  click: FreqB -> FreqA\
 				labelMEMORY->align(FL_ALIGN_CENTER);
 				labelMEMORY->hide();
 
-				btnSplit = new Fl_Light_Button(
+				btnSplit = new RigActionLightButton(
 					btnB->x(), ypos,
 					btnB->w(), 20, _("Split"));
 				btnSplit->tooltip(_("Rx-A / Tx-B"));
@@ -579,7 +579,7 @@ CTRL  click: FreqB -> FreqA\
 				btnSplit->callback((Fl_Callback*)cb_btnSplit);
 				btnSplit->value(progStatus.split);
 
-				btnPTT = new Fl_Light_Button(
+				btnPTT = new RigActionLightButton(
 					btnTune->x(), ypos,
 					btnTune->w(), 20, _("PTT"));
 				btnPTT->tooltip(_("Xmt On/Off"));
@@ -625,7 +625,7 @@ CTRL  click: FreqB -> FreqA\
 				sldrSQUELCH->when(FL_WHEN_CHANGED);
 				sldrSQUELCH->reverse(true);
 
-				btnDataPort = new Fl_Light_Button(
+				btnDataPort = new RigActionLightButton(
 					grp_row2a->x() + 2, grp_row2a->y() + 22,
 					50, 18, _("Data"));
 				btnDataPort->tooltip(_("Input on Data Port"));
@@ -655,7 +655,7 @@ CTRL  click: FreqB -> FreqA\
 				sldrMICGAIN->when(FL_WHEN_CHANGED);
 				sldrMICGAIN->reverse(true);
 
-				btnPOWER = new Fl_Light_Button(
+				btnPOWER = new RigActionLightButton(
 					grp_row2a->x() + 2, grp_row2a->y() + 44,
 					50, 18, _("Pwr"));
 				btnPOWER->tooltip(_("Enable/Disable Power adjuster"));
@@ -691,7 +691,7 @@ CTRL  click: FreqB -> FreqA\
 
 			grp_row2b = new Fl_Group(colW, 107, colW, 62);
  // IFshift, NR
-				btnIFsh = new Fl_Light_Button(
+				btnIFsh = new RigActionLightButton(
 					grp_row2b->x() + 2, grp_row2b->y(),
 					50, 18, _("IFsh"));
 				btnIFsh->tooltip(_("IF Shift On/Off"));
@@ -699,7 +699,7 @@ CTRL  click: FreqB -> FreqA\
 				btnIFsh->labelsize(12);
 				btnIFsh->callback((Fl_Callback*)cb_btnIFsh);
 
-				btn_KX3_IFsh = new Fl_Button(
+				btn_KX3_IFsh = new RigActionButton(
 					grp_row2b->x() + 2, grp_row2b->y(),
 					50, 18, _("Cntr"));
 				btn_KX3_IFsh->tooltip(_("Center IF shift"));
@@ -729,7 +729,7 @@ CTRL  click: FreqB -> FreqA\
 				sldrIFSHIFT->when(FL_WHEN_CHANGED);
 				sldrIFSHIFT->reverse(true);
 
-				btnLOCK = new Fl_Light_Button(
+				btnLOCK = new RigActionLightButton(
 					grp_row2b->x() + 2, grp_row2b->y(),
 					50, 18, _("Lock"));
 				btnLOCK->tooltip(_("Lock PBT Inner/Outer sliders"));
@@ -758,7 +758,7 @@ CTRL  click: FreqB -> FreqA\
 				sldrINNER->when(FL_WHEN_CHANGED);
 				sldrINNER->reverse(true);
 
-				btnCLRPBT = new Fl_Button(
+				btnCLRPBT = new RigActionButton(
 					grp_row2b->x() + 2, grp_row2b->y() + 22,
 					50, 18, _("ClrPBT"));
 				btnCLRPBT->tooltip(_("Zero PBT Inner/Outer sliders"));
@@ -787,7 +787,7 @@ CTRL  click: FreqB -> FreqA\
 				sldrOUTER->when(FL_WHEN_CHANGED);
 				sldrOUTER->reverse(true);
 
-				btnNotch = new Fl_Light_Button(
+				btnNotch = new RigActionLightButton(
 					grp_row2b->x() + 2, grp_row2b->y() + 44,
 					50, 18, _("Nch"));
 				btnNotch->tooltip(_("Notch - Manual (off) Auto (on)"));
@@ -823,7 +823,7 @@ CTRL  click: FreqB -> FreqA\
 			grp_row2c = new Fl_Group(2*colW, 107, WIDE_MAINW - 2*colW - 2, 62);
  // AGC/RF gain, power, volume
 
-				btnAGC = new Fl_Light_Button(
+				btnAGC = new RigActionLightButton(
 					grp_row2c->x() + 2, grp_row2c->y(),
 					50, 18, _("AGC"));
 				btnAGC->tooltip(_("Automatic Gain Control"));
@@ -853,7 +853,7 @@ CTRL  click: FreqB -> FreqA\
 				sldrRFGAIN->when(FL_WHEN_CHANGED);
 				sldrRFGAIN->reverse(true);
 
-				btnNR = new Fl_Light_Button(
+				btnNR = new RigActionLightButton(
 					grp_row2c->x() + 2, grp_row2c->y() + 22,
 					50, 18, _("NR"));
 				btnNR->tooltip(_("Noise Reduction On/Off"));
@@ -885,7 +885,7 @@ CTRL  click: FreqB -> FreqA\
 
 				sldrNR->reverse(true);
 
-				btnVol = new Fl_Light_Button(
+				btnVol = new RigActionLightButton(
 					grp_row2c->x() + 2, grp_row2c->y() + 44,
 					50, 18, _("Vol"));
 				btnVol->tooltip(_("Speaker on/off"));
@@ -966,6 +966,7 @@ Fl_Double_Window* Wide_rig_window() {
 	grp_menu = new Fl_Group(0, 0, mainW, menuH);
 
 		wide_menu = new Fl_Menu_Bar(0, 0, mainW - 64, menuH);
+		wide_menu->box(FL_FLAT_BOX);
 		wide_menu->textsize(12);
 		wide_menu->menu(menu_wide_menu);
 
@@ -988,7 +989,7 @@ Fl_Double_Window* Wide_rig_window() {
 		}
 
 		Fl_Group *mnu_box = new Fl_Group(mainW - 64, 0, 64, menuH);
-		mnu_box->box(FL_UP_BOX);
+		mnu_box->box(FL_FLAT_BOX);
 
 			tcpip_box = new Fl_Group(mainW - 62, 2, 60, 18);
 			tcpip_box->box(FL_FLAT_BOX);

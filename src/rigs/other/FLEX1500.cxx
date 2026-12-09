@@ -362,8 +362,9 @@ int RIG_FLEX1500::get_swr()
 	if (sscanf(&replystr[0], "ZZRM8%lf", &mtr)!=1) {
 		return 0;
 	}
+	record_swr_ratio(mtr);
 	size_t i = 0;
-	for (i = 0; i < sizeof(swr_tbl) / sizeof(meterpair) - 1; i++)
+	for (i = 0; i < sizeof(swr_tbl) / sizeof(meterpair) - 2; i++)
 		if (mtr >= swr_tbl[i].mtr && mtr < swr_tbl[i+1].mtr)
 			break;
 	if (mtr > 19) mtr = 19;

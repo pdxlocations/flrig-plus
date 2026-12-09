@@ -1674,9 +1674,10 @@ int RIG_IC7300::get_swr(void)
 	if (ret) {
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
+			record_swr_raw(fm_bcd(replystr.substr(p+6), 3));
 			mtr = fm_bcd(replystr.substr(p+6), 3);
 			size_t i = 0;
-			for (i = 0; i < sizeof(swrtbl) / sizeof(swrpair) - 1; i++)
+			for (i = 0; i < sizeof(swrtbl) / sizeof(swrpair) - 2; i++)
 				if (mtr >= swrtbl[i].mtr && mtr < swrtbl[i+1].mtr)
 					break;
 			if (mtr < 0) mtr = 0;

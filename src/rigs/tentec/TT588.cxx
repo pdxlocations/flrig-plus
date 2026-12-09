@@ -566,6 +566,7 @@ int RIG_TT588::get_power_out()
 int RIG_TT588::get_swr()
 {
     float swr = (fwdv + refv)/(fwdv - refv) ;
+	record_swr_ratio(swr);
     swr -= 1; 
 	swr *= 25.0;
 	if (swr < 0) swr = 0;

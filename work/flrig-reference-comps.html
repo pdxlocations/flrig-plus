@@ -1,0 +1,143 @@
+<div id="reference-rigs" aria-label="Four radio display concepts in the current flrig layout">
+  <nav class="comp-index" aria-label="Jump to a concept"><a href="#cobalt-glass">Cobalt Glass</a><a href="#blackline">Blackline</a><a href="#silver-face">Silver Face</a><a href="#night-watch">Night Watch</a></nav>
+  <section id="cobalt-glass" data-skin="cobalt" aria-label="Cobalt Glass concept"><h2>Cobalt Glass</h2><div class="comp-caption">Closest to the reference · blue glass · italic digits · silver soft keys</div></section>
+  <section id="blackline" data-skin="blackline" aria-label="Blackline concept"><h2>Blackline</h2><div class="comp-caption">Modern instrument · crisp typography · thin rules · segmented meters</div></section>
+  <section id="silver-face" data-skin="silver" aria-label="Silver Face concept"><h2>Silver Face</h2><div class="comp-caption">Desktop transceiver · light chassis · recessed displays · tactile controls</div></section>
+  <section id="night-watch" data-skin="night" aria-label="Night Watch concept"><h2>Night Watch</h2><div class="comp-caption">Low-light station · amber readouts · blue status rails · illuminated actions</div></section>
+</div>
+<style>
+#reference-rigs{display:grid;gap:32px;color-scheme:inherit;max-width:1100px;margin:auto}
+#reference-rigs .comp-index{display:flex;flex-wrap:wrap;gap:10px 24px;font:13px/1.5 system-ui,sans-serif}
+#reference-rigs .comp-index a{color:light-dark(#225d87,#9cc8ff)}
+#reference-rigs h2{font:500 21px/1.3 system-ui,sans-serif;color:light-dark(#17283d,#e6edf7);margin:0 0 5px}
+#reference-rigs .comp-caption{font:12px/1.5 system-ui,sans-serif;color:light-dark(#566579,#b5c0d0);margin-bottom:12px}
+#reference-rigs section{scroll-margin-top:16px;min-width:0}
+#reference-rigs .radio{--case:#11151c;--pane:#070a10;--edge:#4c5565;--ink:#f3f5ff;--secondary:#a6b3c8;--accent:#427dff;--track:#252d3d;--key:#353d4b;--key-ink:#edf3ff;--key-edge:#7c8798;--display:#020821;--digit:#fff;--radius:3px;background:var(--case);color:var(--ink);border:2px solid var(--edge);border-radius:var(--radius);padding:0;font:12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:inset 0 0 0 2px #ffffff09;overflow:hidden}
+#reference-rigs .radio *{box-sizing:border-box}
+#reference-rigs .menu{display:flex;align-items:center;gap:15px;padding:8px 12px;border-bottom:1px solid var(--edge);color:var(--secondary);font-size:11px;flex-wrap:wrap}
+#reference-rigs .logo{color:var(--ink);font-weight:700;letter-spacing:.1em;margin-right:6px}
+#reference-rigs .preview{margin-left:auto;letter-spacing:.08em;font:10px ui-monospace,monospace}
+#reference-rigs .toolbar{padding:8px 10px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#reference-rigs .toolbar .tip{margin-left:auto;color:var(--secondary);font-size:10px;letter-spacing:.02em}
+#reference-rigs button,#reference-rigs select{font:inherit;cursor:pointer}
+#reference-rigs .radio button{color:var(--key-ink);background:var(--key);border:1px solid var(--key-edge);border-radius:var(--radius);min-height:28px;padding:5px 9px;box-shadow:inset 0 1px #ffffff16,0 2px #0008}
+#reference-rigs .radio button:hover{filter:brightness(1.15)}
+#reference-rigs .radio button:active{transform:translateY(1px);box-shadow:inset 0 1px #0005}
+#reference-rigs .radio button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#reference-rigs .radio button:focus-visible,#reference-rigs .radio input:focus-visible,#reference-rigs .radio select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#reference-rigs .deck{padding:0 8px 8px;display:grid;gap:8px}
+#reference-rigs .top{display:grid;grid-template-columns:1.07fr 1fr 1.05fr;gap:8px;min-width:0}
+#reference-rigs .bottom{display:grid;grid-template-columns:1.13fr 1fr;gap:8px;min-width:0}
+#reference-rigs .pane{background:var(--pane);border:1px solid var(--edge);border-radius:var(--radius);min-width:0;position:relative}
+#reference-rigs .pane::after{content:"";position:absolute;right:3px;bottom:3px;width:7px;height:7px;border-right:1px solid var(--secondary);border-bottom:1px solid var(--secondary);opacity:.5;pointer-events:none}
+#reference-rigs .pane-title{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px;font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--secondary);border-bottom:1px solid var(--edge)}
+#reference-rigs .pane-title .active-tag{color:var(--accent)}
+#reference-rigs .display{background:var(--display);color:var(--digit);padding:9px 10px 8px;position:relative}
+#reference-rigs .frequency{font:700 italic clamp(22px,3.4vw,39px)/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:-.06em;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+#reference-rigs .frequency small{font-size:.68em;letter-spacing:-.075em}
+#reference-rigs .freq-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--secondary);font:10px ui-monospace,monospace;margin-top:5px}
+#reference-rigs .badge{border:1px solid currentColor;border-radius:2px;padding:1px 5px;color:var(--digit);font:700 10px system-ui,sans-serif}
+#reference-rigs .freq-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px}
+#reference-rigs .freq-actions button{font-size:10px;min-height:23px;padding:3px 8px}
+#reference-rigs .tune-step{font:10px ui-monospace,monospace;color:var(--secondary)}
+#reference-rigs .meter-content{padding:4px 9px 7px}
+#reference-rigs .meter{display:grid;grid-template-columns:26px 1fr 55px;gap:7px;align-items:center;margin:5px 0}
+#reference-rigs .meter-name{font:700 italic 11px system-ui,sans-serif}
+#reference-rigs .meter output{text-align:right;font:11px ui-monospace,monospace;color:var(--ink);white-space:nowrap}
+#reference-rigs .ruler{display:flex;justify-content:space-between;gap:2px;color:var(--secondary);font:8px ui-monospace,monospace;margin-bottom:3px}
+#reference-rigs .bar{height:7px;position:relative;background:var(--track)}
+#reference-rigs .bar .level{display:block;height:100%;width:var(--value);background:var(--accent)}
+#reference-rigs .bar::after{content:"";position:absolute;left:var(--peak);top:-2px;width:2px;height:11px;background:#f9b04c}
+#reference-rigs .sliders{padding:11px 12px 8px;display:grid;gap:8px}
+#reference-rigs .slider-row{display:grid;grid-template-columns:63px 40px 1fr;gap:8px;align-items:center;min-width:0}
+#reference-rigs .slider-row label{font-size:11px;color:var(--secondary)}
+#reference-rigs .slider-row output{font:11px ui-monospace,monospace;color:var(--ink);text-align:right}
+#reference-rigs .slider-row input{width:100%;min-width:0;margin:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;accent-color:var(--accent);height:18px;cursor:ew-resize}
+#reference-rigs .slider-row input::-webkit-slider-runnable-track{height:6px;border-radius:0;background:linear-gradient(90deg,var(--accent) 0 var(--slider-fill),var(--track) var(--slider-fill) 100%)}
+#reference-rigs .slider-row input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:8px;height:18px;border:1px solid #aab9cf;border-radius:1px;background:var(--key);box-shadow:inset 2px 0 var(--accent);margin-top:-6px}
+#reference-rigs .pane-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 11px;margin-top:4px;border-top:1px solid var(--edge);font:10px ui-monospace,monospace;color:var(--secondary)}
+#reference-rigs .pane-foot select{padding:1px 4px;background:var(--key);color:var(--key-ink);border:1px solid var(--key-edge);border-radius:var(--radius);font-size:10px}
+#reference-rigs .control-grid{padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#reference-rigs .control-grid button,#reference-rigs .control-grid select{width:100%;min-width:0;min-height:34px}
+#reference-rigs .control-grid button{font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+#reference-rigs .control-grid select{background:var(--display);color:var(--ink);border:1px solid var(--edge);border-radius:var(--radius);padding:3px 5px;font-size:11px}
+#reference-rigs .control-grid .action{font-weight:700;border-bottom-width:3px}
+#reference-rigs .control-grid .ptt{border-color:#b35e66}
+#reference-rigs .control-grid .ptt[aria-pressed=true]{background:#aa3048;border-color:#e27b8e;color:#fff}
+#reference-rigs .control-grid .toggle::before{content:"";display:inline-block;width:5px;height:5px;background:var(--secondary);margin-right:5px;vertical-align:1px;opacity:.45}
+#reference-rigs .control-grid .toggle[aria-pressed=true]::before{background:currentColor;opacity:1}
+#reference-rigs .control-grid .chosen{color:var(--digit);border-color:var(--accent)}
+#reference-rigs .cobalt .display{background:linear-gradient(180deg,#030613 0%,#001a72 55%,#1241c2 97%,#7199ff 100%);box-shadow:inset 0 1px #ffffff5c,inset 0 -1px #fff6}
+#reference-rigs .cobalt .vfo-b .display{background:linear-gradient(#020306,#101b35);box-shadow:inset 0 1px #ffffff18}
+#reference-rigs .cobalt .pane-title{font-style:italic;color:#e4e9f8;border-bottom-color:#8595b3}
+#reference-rigs .cobalt .frequency{text-shadow:0 1px 0 #071330,0 0 8px #6d91ff44}
+#reference-rigs .cobalt .radio-controls button{background:linear-gradient(#5c6574,#2b3340 48%,#151c28 50%,#313b4d);box-shadow:inset 0 0 0 1px #c5cfdf20,0 2px #0008}
+#reference-rigs .cobalt .radio-controls button[aria-pressed=true]{background:linear-gradient(#3779ed,#123c91)}
+#reference-rigs .cobalt .meter .level{background:linear-gradient(90deg,#c1d5ff 0%,#58a3ff 70%,#3066f0 100%)}
+#reference-rigs .cobalt .bar{background:repeating-linear-gradient(90deg,#26334c 0 2px,#0b0e17 2px 4px)}
+#reference-rigs .blackline{--case:#0a0e15;--pane:#0d131d;--edge:#2b3c54;--ink:#edf4ff;--secondary:#96aac5;--accent:#4a8eff;--track:#202e43;--key:#162333;--key-edge:#466080;--display:#06101f;--radius:0px;border-width:1px;box-shadow:none}
+#reference-rigs .blackline .frequency{font-style:normal;font-weight:500;letter-spacing:-.06em}
+#reference-rigs .blackline .display{border-left:3px solid var(--accent);padding-left:7px}
+#reference-rigs .blackline .pane-title{font-family:ui-monospace,monospace;letter-spacing:.12em}
+#reference-rigs .blackline .pane-title .active-tag{background:var(--accent);color:#071122;padding:1px 5px}
+#reference-rigs .blackline .radio button{box-shadow:none}
+#reference-rigs .blackline button{box-shadow:none}
+#reference-rigs .blackline .meter .level{background:repeating-linear-gradient(90deg,var(--accent) 0 3px,transparent 3px 5px)}
+#reference-rigs .blackline .ruler{font-size:9px}
+#reference-rigs .blackline .pane::after{width:10px;height:3px;border:0;background:var(--accent);opacity:.7}
+#reference-rigs .silver{--case:#bac2cb;--pane:#e7ebef;--edge:#8b97a6;--ink:#172a40;--secondary:#536277;--accent:#175bc4;--track:#bac7d8;--key:#d9e0e7;--key-ink:#1b2d45;--key-edge:#8696a9;--display:#09255e;--digit:#fff;--radius:4px;border:3px solid #8793a3;background:linear-gradient(120deg,#e3e8ed,#bac5d1);box-shadow:inset 0 1px #fff}
+#reference-rigs .silver .display{margin:7px 7px 0;background:linear-gradient(#020b24,#073995);border:2px solid #7d8a9e;box-shadow:0 1px #fff8,inset 0 2px 5px #0008;border-radius:3px}
+#reference-rigs .silver .display .freq-meta{color:#afc8ee}
+#reference-rigs .silver .frequency{font-family:Arial,Helvetica,sans-serif;font-weight:700;letter-spacing:.01em;font-size:clamp(23px,3.4vw,39px)}
+#reference-rigs .silver .pane-title{background:linear-gradient(#f3f5f7,#cbd3dd);color:#263c58}
+#reference-rigs .silver .radio-controls button{background:linear-gradient(#fcfdff,#c4cfdd);box-shadow:inset 0 1px #fff,0 2px #64738b55}
+#reference-rigs .silver .radio-controls button[aria-pressed=true]{background:linear-gradient(#276bd5,#16488d);color:#fff}
+#reference-rigs .silver .control-grid select{background:#f7faff;color:#1b2d45}
+#reference-rigs .silver .chosen{color:#1d55a2}
+#reference-rigs .night{--case:#11161d;--pane:#090d12;--edge:#3b4859;--ink:#e5e8ec;--secondary:#9dabbc;--accent:#477dbb;--track:#263241;--key:#26303d;--key-ink:#e5edf6;--key-edge:#52647a;--display:#0e1117;--digit:#ffcf83;--radius:2px}
+#reference-rigs .night .display{border-bottom:2px solid #213d60;background:linear-gradient(#131924,#07090d)}
+#reference-rigs .night .frequency{font-style:normal;color:#ffcf83;text-shadow:0 0 10px #f29a392c;letter-spacing:-.06em}
+#reference-rigs .night .pane-title{border-left:3px solid var(--accent);padding-left:7px}
+#reference-rigs .night .bar .level{background:#dfb16d}
+#reference-rigs .night .bar::after{background:#c7e0ff}
+#reference-rigs .night .control-grid .action{border-color:#7597c4;background:linear-gradient(#3d526c,#202d40);box-shadow:inset 0 1px #ffffff1a,0 2px #0008}
+#reference-rigs .night .control-grid .action.ptt{border-color:#b96a53}
+#reference-rigs .night .control-grid .action[aria-pressed=true]{background:#814630;border-color:#e0a16e;color:#fff0d4}
+#reference-rigs .radio-controls button.ptt[aria-pressed=true]{background:linear-gradient(#ce526b,#85283b);border-color:#e28194;color:#fff}
+@media(max-width:760px){#reference-rigs .top{grid-template-columns:1fr 1fr}#reference-rigs .meters{grid-column:1/-1}#reference-rigs .meter-content{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}#reference-rigs .bottom{grid-template-columns:1.1fr 1fr}#reference-rigs .frequency{font-size:32px}#reference-rigs .control-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#reference-rigs .toolbar .tip{display:none}}
+@media(max-width:520px){#reference-rigs .top,#reference-rigs .bottom{grid-template-columns:1fr}#reference-rigs .meter-content{grid-template-columns:1fr}#reference-rigs .frequency{font-size:35px}#reference-rigs .silver .frequency{font-size:35px}#reference-rigs .menu{gap:10px}#reference-rigs .preview{display:none}#reference-rigs .toolbar{gap:6px}#reference-rigs .toolbar button{font-size:10px;padding:4px 7px}#reference-rigs .control-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#reference-rigs .control-grid button{font-size:10px;padding:4px}#reference-rigs .ruler{font-size:9px}}
+@media(pointer:coarse){#reference-rigs .radio button,#reference-rigs .radio select{min-height:44px}#reference-rigs .slider-row input{height:32px}}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('reference-rigs');
+const fields=[['Volume',65,0,100],['RF gain',80,0,100],['Squelch',0,0,100],['NR',35,0,100],['Notch',1500,0,3000],['IF shift',0,-1000,1000],['Mic gain',70,0,100],['RF power',100,5,100]];
+const readings=[['S','S7',43,52,['1','3','5','7','9','+20','+40','+60']],['PWR','100 W',67,70,['0','25','50','100','150 W']],['ALC','35%',35,41,['0','25','50','75','100']],['SWR','~1.5:1',22,23,['1','1.5','2','3','5:1']]];
+const title=(text,tag='⠿')=>`<div class="pane-title"><span>${text}</span><span class="active-tag">${tag}</span></div>`;
+const vfo=(b)=>`<div class="pane ${b?'vfo-b':'vfo-a'}">${title(b?'VFO B / SUB':'VFO A / MAIN',b?'STBY':'RX')}<div class="display"><div class="frequency" data-freq="${b?14200000:14195000}">${b?'14.200':'14.195'}<small>.000</small></div><div class="freq-meta"><span class="badge">USB</span><span>Hz · ${b?'SECONDARY':'100 Hz / step'}</span></div></div><div class="freq-actions">${b?'<button type="button" data-swap>A ⇄ B</button><span class="tune-step">SPLIT OFF</span>':'<span class="tune-step">20 m · HF</span><div><button type="button" data-tune="-100" aria-label="Tune down 100 hertz">−</button> <button type="button" data-tune="100" aria-label="Tune up 100 hertz">+</button></div>'}</div></div>`;
+root.querySelectorAll('[data-skin]').forEach(section=>{
+ const rig=document.createElement('div');rig.className='radio '+section.dataset.skin;rig.setAttribute('aria-label',section.getAttribute('aria-label')+' radio preview');
+ rig.innerHTML=`<div class="menu"><span class="logo">flrig</span><span>File</span><span>Config</span><span>Memory</span><span>Keyer</span><span>Help</span><span class="preview">FT-891 / DESIGN PREVIEW</span></div><div class="toolbar"><button type="button" data-toggle aria-pressed="false">Arrange</button><button type="button" data-auto>Auto layout</button><button type="button" data-more>More controls</button><span class="tip">5 PANES · 8 PX GRID</span></div><div class="deck"><div class="top">${vfo(false)}${vfo(true)}<div class="pane meters">${title('SIGNAL / TRANSMIT')}<div class="meter-content">${readings.map(([n,v,l,p,t])=>`<div class="meter"><span class="meter-name">${n}</span><div><div class="ruler">${t.map(x=>'<span>'+x+'</span>').join('')}</div><div class="bar" style="--value:${l}%;--peak:${p}%"><span class="level"></span></div></div><output>${v}</output></div>`).join('')}</div></div></div><div class="bottom"><div class="pane gains">${title('GAIN / FILTERS')}<div class="sliders">${fields.map(([n,v,min,max])=>`<div class="slider-row"><label>${n}</label><output>${v}</output><input type="range" aria-label="${n}" min="${min}" max="${max}" value="${v}" step="5"></div>`).join('')}</div><div class="pane-foot"><label>SLIDER SNAP <select data-snap aria-label="Slider snapping increment"><option>1</option><option selected>5</option><option>10</option></select></label><span>CAT / 38,400</span></div></div><div class="pane radio-controls">${title('RADIO CONTROLS')}<div class="control-grid"><button type="button" class="action ptt" data-toggle aria-pressed="false">PTT</button><button type="button" class="action" data-toggle aria-pressed="false">Tune</button><button type="button" class="toggle" data-toggle aria-pressed="false">Tuner</button><button type="button" class="toggle chosen" data-vfo="a" aria-pressed="true">VFO A</button><button type="button" class="toggle" data-vfo="b" aria-pressed="false">VFO B</button><button type="button" data-swap>A / B</button><button type="button" class="toggle" data-toggle aria-pressed="false">Split</button><select aria-label="Bandwidth"><option>2300 Hz</option><option>1800 Hz</option><option>3000 Hz</option><option>500 Hz</option></select><select data-mode aria-label="Operating mode"><option>USB</option><option>LSB</option><option>CW</option><option>AM</option><option>FM</option></select>${['ATT','IPO','DNR','DNF'].map(n=>`<button type="button" class="toggle" data-toggle aria-pressed="false">${n}</button>`).join('')}</div><div class="pane-foot"><span data-feedback aria-live="polite">RECEIVE · ANT 1</span><span>AGC AUTO</span></div></div></div></div>`;
+ section.append(rig);
+ const feedback=rig.querySelector('[data-feedback]');
+ function sliderFill(x){x.style.setProperty('--slider-fill',100*(x.value-x.min)/(x.max-x.min)+'%');}
+ rig.querySelectorAll('input[type=range]').forEach(sliderFill);
+ rig.addEventListener('input',e=>{if(e.target.matches('input[type=range]')){e.target.closest('.slider-row').querySelector('output').textContent=e.target.value;sliderFill(e.target);}});
+ rig.addEventListener('change',e=>{
+  if(e.target.matches('[data-snap]'))rig.querySelectorAll('input[type=range]').forEach(x=>x.step=e.target.value);
+  if(e.target.matches('[data-mode]'))rig.querySelector('.vfo-a .badge').textContent=e.target.value;
+ });
+ function showFrequency(el,n){el.dataset.freq=n;const digits=String(n).padStart(8,'0');el.innerHTML=digits.slice(0,2)+'.'+digits.slice(2,5)+'<small>.'+digits.slice(5)+'</small>';}
+ rig.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-toggle')){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(b.classList.contains('ptt'))feedback.textContent=on?'TRANSMIT PREVIEW':'RECEIVE · ANT 1';}
+  if(b.hasAttribute('data-tune')){const f=rig.querySelector('.vfo-a [data-freq]');showFrequency(f,+f.dataset.freq + +b.dataset.tune);}
+  if(b.hasAttribute('data-swap')){const a=rig.querySelector('.vfo-a [data-freq]'),z=rig.querySelector('.vfo-b [data-freq]'),old=+a.dataset.freq;showFrequency(a,+z.dataset.freq);showFrequency(z,old);}
+  if(b.hasAttribute('data-vfo'))rig.querySelectorAll('[data-vfo]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(b.hasAttribute('data-more'))feedback.textContent=feedback.textContent==='ADVANCED CONTROLS PREVIEW'?'RECEIVE · ANT 1':'ADVANCED CONTROLS PREVIEW';
+  if(b.hasAttribute('data-auto')){rig.querySelector('.toolbar [data-toggle]').setAttribute('aria-pressed','false');feedback.textContent='AUTOMATIC LAYOUT';}
+ });
+ if(globalThis.Tweak){const state={accent:getComputedStyle(rig).getPropertyValue('--accent').trim(),italic:section.dataset.skin==='cobalt'||section.dataset.skin==='silver'};const t=new Tweak({container:rig,onChange:()=>{rig.style.setProperty('--accent',state.accent);rig.querySelectorAll('.frequency').forEach(x=>x.style.fontStyle=state.italic?'italic':'normal');}});t.addColorPicker(state,'accent',{label:'Control accent',reference:'--accent'});t.addToggle(state,'italic',{label:'Slanted frequency digits'});}
+});
+})();
+</script>

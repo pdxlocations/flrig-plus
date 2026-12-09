@@ -317,6 +317,7 @@ int RIG_FT2000::get_swr()
 	if (p == std::string::npos) return 0;
 	replystr[p + 6] = 0;
 	int mtr = atoi(&replystr[p + 3]);
+	record_swr_raw(mtr);
 	return mtr / 2.56;
 }
 

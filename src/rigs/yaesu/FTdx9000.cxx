@@ -463,6 +463,7 @@ int RIG_FTdx9000::get_swr()
 	if (p == std::string::npos) return 0;
 	if (p + 6 >= replystr.length()) return 0;
 	int mtr = atoi(&replystr[p+3]);
+	record_swr_raw(mtr);
 	return mtr / 2.56;
 }
 

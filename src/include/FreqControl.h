@@ -73,6 +73,10 @@ public:
 
 	unsigned long long maximum(void);
 	void font(Fl_Font fnt);
+	void glass_style(bool enabled, bool primary = true);
+	void megahertz(bool enabled);
+	bool megahertz() const {return mhz_display;}
+	void display_mode(const char *mode);
 	void SetBGCOLOR (uchar r, uchar g, uchar b);
 	void GetBGCOLOR (uchar &r, uchar &g, uchar &b) {
 			Fl::get_color(BGCOLOR, r, g, b);
@@ -162,6 +166,7 @@ private:
 	int fs; // font size - pixels
 	int dw; // (Fl_Repeat_Button) digit box width - pixels
 	int pw; // (Fl_Box) decimal point box width - pixels
+	int group_separator_x, text_baseline;
 
 	void DecFreq(int n);
 	void IncFreq(int n);
@@ -172,6 +177,11 @@ private:
 	void cancel_kb_entry(void);
 
 protected:
+	void draw();
+	bool glass_enabled, glass_primary;
+	bool mhz_display;
+	std::string mode_label;
+	int display_decimals() const {return dpoint+(mhz_display?3:0);}
 	unsigned long long val, oldval;	// Value displayed in Repeat Button boxes; units are Hz
 	int  precision;			// Really, resolution - Number of Hz represented by least sig digit displayed; for flrig compatibility
 	int  dpoint;			// Number of digits to the right of decimal point

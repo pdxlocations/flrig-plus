@@ -929,8 +929,9 @@ int RIG_Xiegu_G90::get_swr()
 			} else {
 				mtr = 100 * hexval(replystr[p + 6]) + hexval(replystr[p + 7]);
 			}
+			record_swr_raw(mtr);
 			size_t i = 0;
-			for (i = 0; i < sizeof(swrtbl) / sizeof(meterpair) - 1; i++)
+			for (i = 0; i < sizeof(swrtbl) / sizeof(meterpair) - 2; i++)
 				if (mtr >= swrtbl[i].mtr && mtr < swrtbl[i+1].mtr)
 					break;
 			if (mtr < 0) mtr = 0;

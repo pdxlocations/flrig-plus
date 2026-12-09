@@ -40,6 +40,8 @@
 
 #include "icons.h"
 #include "support.h"
+#include "swr_calibration.h"
+#include "workspace.h"
 #include "debug.h"
 #include "gettext.h"
 #include "rig_io.h"
@@ -114,7 +116,12 @@ bool xcvr_online = false;
 
 double smtrval = 0;
 double pwrval = 0;
-double swrval = 0;
+double swrval = -1;
+bool swr_reading_valid = false;
+double swr_ratio_value = -1;
+double swr_ratio_display = -1;
+bool swr_ratio_overrange_value = false;
+bool swr_ratio_overrange_display = false;
 double alcval = 0;
 double iddval = 0;
 double vmtrval = 0;
@@ -650,9 +657,11 @@ void read_swr()
 	int sig;
 	{
 		trace(1,"read_swr()");
+		selrig->reset_swr_ratio();
 		sig = selrig->get_swr();
+		swr_ratio_value = selrig->swr_ratio();
+		swr_ratio_overrange_value = selrig->swr_ratio_overrange();
 	}
-	if (sig < 0) sig = 0;
 	swrval = sig;
 	Fl::awake(updateSWR);
 }
@@ -1186,6 +1195,7 @@ void read_squelch()
 
 void set_ptt(void *d)
 {
+	grpMeters->redraw();
 	if (d == (void*)0) {
 		btnPTT->value(0);
 		sldrSWR->hide();
@@ -2648,6 +2658,10 @@ void highlight_vfo(void *d)
 	FreqDispB->redraw();
 	btnA->redraw();
 	btnB->redraw();
+	if(workspace_theme()==3){
+		FreqDispA->glass_style(true,selrig->inuse!=onB);
+		FreqDispB->glass_style(true,selrig->inuse==onB);
+	}
 	Fl::check();
 }
 
@@ -3608,6 +3622,7 @@ void setRFGAINControl(void* d)
 
 void updateIDD(void *)
 {
+	grpMeters->redraw();
 	sigbar_IDD->value(iddval);
 	sigbar_IDD->redraw();
 
@@ -3622,6 +3637,7 @@ void updateIDD(void *)
 
 void updateALC(void *)
 {
+	grpMeters->redraw();
 	sigbar_ALC->value(alcval);
 	sigbar_ALC->redraw();
 
@@ -3636,6 +3652,19 @@ void updateALC(void *)
 
 void updateSWR(void *)
 {
+	grpMeters->redraw();
+	const swr_calibration::Profile *profile = swr_calibration::profile(selrig->name_.c_str());
+	swr_reading_valid = swrval >= 0 && (!profile || profile->kind == swr_calibration::UNAVAILABLE
+		|| swr_ratio_value >= 1);
+	swr_ratio_display = swr_reading_valid ? swr_ratio_value : -1;
+	swr_ratio_overrange_display = swr_reading_valid && swr_ratio_overrange_value;
+	if (swrval < 0) {
+		sigbar_SWR->clear();
+		sigbar_SWR->redraw();
+		sldrSWR->clear();
+		sldrSWR->redraw();
+		return;
+	}
 	sigbar_SWR->value(swrval);
 	sigbar_SWR->redraw();
 
@@ -3652,6 +3681,7 @@ void updateSWR(void *)
 
 void updateFwdPwr(void *)
 {
+	grpMeters->redraw();
 	double power = pwrval;
 
 	power /= selrig->power_scale();
@@ -3697,7 +3727,7 @@ void zeroXmtMeters(void *d)
 {
 	pwrval = 0; updateFwdPwr();
 	alcval = 0; updateALC();
-	swrval = 0; updateSWR();
+	swrval = -1; swr_ratio_value = -1; updateSWR();
 	iddval = 0; updateIDD();
 	sldrFwdPwr->clear();
 	sldrALC->clear();
@@ -3722,6 +3752,7 @@ void setFreqDispB(void *d)
 
 void updateSmeter(void *)
 {
+	grpMeters->redraw();
 	if (!sldrRcvSignal->visible()) {
 		sldrRcvSignal->show();
 		sldrFwdPwr->hide();
@@ -3736,6 +3767,7 @@ void updateSmeter(void *)
 
 void updateVmeter(void *)
 {
+	grpMeters->redraw();
 	if (!progStatus.display_voltmeter || !selrig->has_voltmeter) {
 		sldrVoltage->hide();
 		scaleVoltage->hide();
@@ -3936,6 +3968,7 @@ void TRACED(closeRig)
 }
 
 void TRACED(cbExit)
+	workspace_shutdown();
 
 	main_group->hide();
 	main_group->redraw();

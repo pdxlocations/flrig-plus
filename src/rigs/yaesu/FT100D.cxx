@@ -341,6 +341,7 @@ int RIG_FT100D::get_smeter()
 int RIG_FT100D::get_swr()
 {
 	double swr = (fwdpwr + refpwr) / (fwdpwr - refpwr + .0001);
+	record_swr_ratio(swr);
 	swr -= 1.0;
 	swr *= 25.0;
 	if (swr < 0) swr = 0;

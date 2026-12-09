@@ -1507,8 +1507,9 @@ int RIG_X6100::get_swr(void)
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
 			mtr = fm_bcd(replystr.substr(p+6), 3);
+	record_swr_raw(mtr);
 			size_t i = 0;
-			for (i = 0; i < sizeof(swr_pairs) / sizeof(catpair) - 1; i++)
+			for (i = 0; i < sizeof(swr_pairs) / sizeof(catpair) - 2; i++)
 				if (mtr >= swr_pairs[i].cat && mtr < swr_pairs[i+1].cat)
 					break;
 			if (mtr < 0) mtr = 0;

@@ -552,7 +552,8 @@ int RIG_FT710::get_swr()
 
 	int mtr = 0, dmy = 0;
 	size_t p = replystr.rfind("RM6");
-	sscanf(&replystr[p], "RM6%3d%3d", &mtr, &dmy);
+	if (p != std::string::npos && sscanf(&replystr[p], "RM6%3d%3d", &mtr, &dmy) >= 1)
+		record_swr_raw(mtr);
 
 	return mtr / 2.56;
 }

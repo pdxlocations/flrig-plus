@@ -909,7 +909,8 @@ int RIG_TS990::get_swr(void)
 	sendCommand(cmd);
 	if (wait_char(';', 8, TS990_WAIT, "get swr", ASC) < 8) return 0;
 
-	sscanf(replystr.c_str(), "RM21%d", &mtr);
+	if (sscanf(replystr.c_str(), "RM21%d", &mtr) == 1)
+		record_swr_raw(mtr);
 	mtr *= 10;
 	mtr /= 7;
 	if (mtr > 100) mtr = 100;

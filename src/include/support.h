@@ -401,6 +401,11 @@ extern void update_notch(void *d);
 extern double smtrval;
 extern double pwrval;
 extern double swrval;
+extern bool swr_reading_valid;
+extern double swr_ratio_value;
+extern double swr_ratio_display;
+extern bool swr_ratio_overrange_value;
+extern bool swr_ratio_overrange_display;
 extern double alcval;
 
 extern std::queue<VFOQUEUE> srvc_reqs;

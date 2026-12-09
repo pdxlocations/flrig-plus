@@ -501,6 +501,7 @@ int RIG_FTdx101D::get_swr()
 	if (p + 6 >= replystr.length()) return 0;
 	replystr[p+6] = 0;
 	int mtr = atoi(&replystr[p+3]);
+	record_swr_raw(mtr);
 	return mtr / 2.56;
 }
 

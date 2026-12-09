@@ -15,3 +15,147 @@ and updates on W1HKJ software:
   http://groups.yahoo.com/group/NBEMSham/join
   http://groups.yahoo.com/group/win-fldigi/join
 
+
+Compact UI and meters
+---------------------
+The small, wide and touch layouts share a four-row S / PWR / ALC / SWR
+meter face. Controls retain their callbacks and radio capability checks; the
+original layouts remain available when Movable panels is disabled. The default palette uses neutral slate surfaces, teal
+signal indication and amber ALC/SWR indication. Existing saved colors are
+retained; Config / UI still provides the color and theme controls.
+
+S uses the original S60 scale (S9 at half scale, then up to +60 dB).
+Power is shown in watts using the selected power scale. ALC is a relative
+percentage. SWR uses the matching Hamlib calibration curve on the original
+CAT meter counts, before flrig's existing rounding and display scaling. Ratio
+text uses the latest valid sample; existing meter-bar filters remain unchanged.
+Radios that already report or calculate an SWR ratio retain that ratio. Readouts are
+estimated (for example, "~1.5:1"); + marks the model's calibration limit rather
+than imposing a universal 5:1 ceiling. Missing replies show "--". Radios without
+a usable Hamlib conversion keep their relative readout; capabilities and CAT
+queries are unchanged. See doxygen/user_src_doc/swr_calibration.txt for the pinned
+Hamlib revision and the complete per-radio coverage audit. No Hamlib runtime
+dependency is added. The underlying bars, detailed meters and XML-RPC meter
+values remain on their existing scales. Peak hold, averaging and configurable
+meter colors continue to use the existing meter state. During receive the
+transmit meters show "idle"; unsupported readings show "--", and disabled
+polling shows "off". Voltage can still replace power when enabled.
+
+Right-click the panel to select the power scale. Left-click retains the
+radio's SWR / ALC / current meter selection command. Double-click opens the
+original detailed meters window, including voltage and current. This window
+also remains available from the menu. All radio drivers are retained.
+
+Building from a checkout requires a C++ compiler, autoconf, automake and FLTK
+with its image dependencies. Generate the build system with autoreconf -fi,
+then run configure and make (an out-of-tree build is supported). Set
+FLTK_CONFIG=/path/to/fltk-config when FLTK is not on PATH.
+
+FT-891 hardware verification:
+- Connect using the existing serial settings and verify VFO A/B tuning,
+  mode, bandwidth, split and the rig-specific controls.
+- Enable S meter, power-out, ALC and SWR polling in the polling configuration.
+- In receive, verify the S meter responds while transmit readings are idle.
+- During a normal transmit test, compare power, ALC and SWR movement against
+  the radio; verify that ALC and SWR update together in every UI layout.
+- Return to receive and confirm that transmit readings return to idle.
+- Check right-click power scales, the detailed meters window, meter filtering
+  and your saved custom colors. Hardware CAT behavior has not been verified
+  by the software-only UI smoke tests.
+
+SWR calibration data is pinned to Hamlib revision
+16566907d2cee837d3be85edc7895676e53a2b09. Model tables are shared only when their
+values match; there is no universal calibration applied to unrelated radios.
+Run the calibration and CAT reply validation tests from the repository root:
+  c++ -std=c++11 -Isrc/include tests/ft891_swr_test.cxx -o /tmp/ft891_swr_test
+  /tmp/ft891_swr_test
+  c++ -std=c++11 -Isrc/include tests/swr_calibration_test.cxx -o /tmp/swr_calibration_test
+  /tmp/swr_calibration_test
+The data importer can regenerate the tables and coverage audit from the pinned
+Hamlib source tree (it verifies source-file hashes):
+  python3 scripts/import_hamlib_swr.py /path/to/Hamlib-16566907d2cee837d3be85edc7895676e53a2b09
+
+Movable workspace and appearance
+--------------------------------
+The workspace is enabled by default. VFO A, VFO B, meters, gain/filter sliders
+and radio controls have separate panels. Resize the application window to
+reflow the automatic layout. Short panels scroll their controls instead of
+clipping them.
+
+Select Arrange to unlock the panels. Drag a panel by its title; drag its
+lower-right grip to resize it. Pane widths and heights snap to an 8-pixel grid,
+respecting their minimum sizes and the available space. Clear Arrange to lock
+the layout. Manual
+positions and sizes are saved per radio and Narrow/Wide/Touch preset. Auto
+layout restores the responsive arrangement. More controls opens the original
+advanced radio controls and tabs.
+
+Layout memories A-E sit beside Auto layout and More controls. Click a filled
+slot to load it; hold for 0.7 seconds to save or replace it. A green flash
+confirms the save. Dragging away cancels the press. Right-click a slot for
+explicit Load layout / Save current layout actions; Space or Enter loads the
+focused slot. A blue underline marks occupied slots and a blue border marks
+the current memory. Each slot stores pane positions, sizes, stacking order,
+and window size, separately for each radio and Narrow/Wide/Touch preset in
+workspace.prefs. Auto layout continues to restore the responsive arrangement.
+
+Under Config / UI / User Interface, choose Light or Dark in the Theme setting
+and press OK. Custom retains the existing color controls. Movable panels can
+be disabled there to restore the original layout. Workspace preferences are
+stored in workspace.prefs alongside the existing configuration files.
+
+The native integration test builds with:
+  make -C /path/to/build/src workspace-smoke
+Run it only with an isolated configuration directory and test mode:
+  /path/to/build/src/workspace-smoke --test --config-dir /tmp/flrig-workspace-check
+It checks panel drag/resize events, saved geometry, legacy layout restoration,
+light/dark themes, responsive reflow and retained control callbacks. Hardware
+radio behavior still requires testing with the actual transceiver.
+
+Radio controls use equal-size grid cells that reflow with the panel width.
+While Arrange is enabled, resizing the window preserves every pane's size and
+position. Shrinking the window can temporarily clip panes; expanding it reveals
+them again. Turn Arrange off to resume responsive window resizing.
+PTT and Tune have raised button faces and a full-button pressed state; Tuner
+is the separate tuner on/off control. Scrolling preserves existing content
+during partial repaints. The workspace test compares scrolled and incremental
+repaints against a full redraw in each original layout.
+
+Slider snapping
+---------------
+In Config / UI / User Interface, set Slider snap to 1, 5 or 10 and press OK.
+The increment applies to slider dragging, mouse-wheel adjustments and arrow
+keys, including the original layouts. Native radio increments are preserved:
+a coarser or incompatible native step uses the nearest compatible grid. Range
+endpoints remain reachable. Values reported by the radio are displayed exactly;
+changing this setting does not round them or send a command. The selection is
+saved in workspace.prefs. Tests are in tests/slider_snap_test.cxx and the native
+workspace smoke test.
+
+Cobalt Glass
+------------
+Cobalt Glass is the default appearance, with blue gradient VFO glass, bold
+italic frequency digits, segmented meters and raised silver-gray controls.
+The active VFO receives the bright display when switching between A and B.
+Frequency digit clicks, wheel tuning, keyboard entry and radio callbacks
+continue to use the original controls. Select Cobalt Glass, Light, Dark or
+Custom in Config / UI / User Interface. Existing installations select the new
+default once; later theme choices are retained. Saved pane arrangements and
+all radio drivers remain available.
+
+The workspace VFOs display MHz and accept frequency entry in MHz (for example,
+14.195000); digit and wheel adjustments still use the original Hz steps.
+Each glass display includes its VFO's current mode. A UTC clock runs in the
+top toolbar. Gain/filter rows retain their original enable toggles alongside
+full labels and blue-filled slider tracks. Dropdown choices continue to come
+from the selected radio; connecting initializes its modes and bandwidths.
+
+FT-891 power meter
+------------------
+Forward power uses Hamlib's FT-891 nonlinear RM5 calibration table, pinned to
+16566907d2cee837d3be85edc7895676e53a2b09 (rigs/yaesu/ft891.h; borrowed there
+from the FT-991). Previously the raw code was divided by 2.56 and displayed
+as watts, so a code of 208 appeared as 82 instead of approximately 100 W.
+The meter reports estimated output; the power slider remains the setpoint.
+Other radios retain their existing power conversions. Calibration and reply
+validation are checked by tests/ft891_power_test.cxx.

@@ -1136,6 +1136,7 @@ int RIG_KX3::get_swr()
 					if (p != std::string::npos) {
 						replystr[p + 6] = 0;
 						int mtr = fm_decimal(replystr.substr(p+3), 3);
+						record_swr_ratio(mtr / 10.0);
 						if (mtr <= 30) mtr = (int) (50.0 * (mtr - 10) / 20.0);
 						else mtr = (int)(50 + 50 * (mtr - 30) / 70);
 						return mtr;
@@ -1157,6 +1158,7 @@ int RIG_KX3::get_swr()
 	if (p == std::string::npos) return 0;
 
 	int mtr = fm_decimal(replystr.substr(p+2), 3);
+	record_swr_ratio(mtr / 10.0);
 	if (mtr <= 30) mtr = (int) (50.0 * (mtr - 10) / 20.0);
 	else mtr = (int)(50 + 50 * (mtr - 30) / 70);
 

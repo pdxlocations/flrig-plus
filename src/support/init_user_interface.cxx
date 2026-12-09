@@ -21,12 +21,14 @@
 
 #include "support.h"
 #include "ptt.h"
+#include "workspace.h"
 
 extern bool testmode;
 
 void TRACED(update_UI_PTT, void *d)
 
 	btnPTT->value(PTT);
+	grpMeters->redraw();
 	if (!PTT) {
 		btnALC_IDD_SWR->hide();
 		scaleSmeter->show();
@@ -69,24 +71,6 @@ void TRACED(adjust_small_ui)
 	btnNOISE->hide();
 	btnAGC->hide();
 	sldrRFGAIN->redraw_label();
-
-
-	if (!selrig->has_power_out && !selrig->has_voltmeter) {
-		sm_grp1->resize(FreqDispA->x(), sm_grp1->y(), FreqDispA->w(), 40);
-		sm_grp1->color(fl_rgb_color(progStatus.bg_red, progStatus.bg_green, progStatus.bg_blue));
-		grpMeters->resize(sm_grp1->x()+ 2, sm_grp1->y() + 2, sm_grp1->w() - 4, sm_grp1->h() - 4);
-		scaleSmeter->resize(grpMeters->x(), grpMeters->y() + 6, grpMeters->w(), scaleSmeter->h());
-		sldrRcvSignal->resize(scaleSmeter->x() + 2, scaleSmeter->y() + scaleSmeter->h() + 6, scaleSmeter->w() - 4, sldrRcvSignal->h());
-		sldrALC->resize(sldrRcvSignal->x(), sldrRcvSignal->y(), sldrRcvSignal->w(), sldrRcvSignal->h());
-		sldrIDD->resize(sldrRcvSignal->x(), sldrRcvSignal->y(), sldrRcvSignal->w(), sldrRcvSignal->h());
-		sldrSWR->resize(sldrRcvSignal->x(), sldrRcvSignal->y(), sldrRcvSignal->w(), sldrRcvSignal->h());
-		grpMeters->redraw();
-		sm_grp1->redraw();
-		sldrRcvSignal->redraw();
-		sldrALC->redraw();
-		sldrIDD->redraw();
-		sldrSWR->redraw();
-	}
 
 	if (progStatus.schema == 1 && selrig->widgets[0].W != (Fl_Widget *)0) {
 		int i = 0;
@@ -625,6 +609,7 @@ void TRACED(adjust_touch_ui)
 }
 
 void TRACED(adjust_control_positions)
+	WorkspaceLegacyGuard workspace_guard;
 
 	sldrRcvSignal->activate();
 	sigbar_SMETER->activate();
@@ -2329,6 +2314,7 @@ void TRACED(init_K3_KX3_special)
 extern void read_menus();
 
 void TRACED(initRig)
+	WorkspaceLegacyGuard workspace_guard;
 
 	xcvr_online = false;
 	RigSerial->failed(0);

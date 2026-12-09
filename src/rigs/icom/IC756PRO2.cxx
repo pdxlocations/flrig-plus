@@ -847,8 +847,10 @@ int RIG_IC756PRO2::get_swr()
 	int mtr = -1;
 	if (waitFOR(9, "get swr")) {
 		size_t p = replystr.rfind(resp);
-		if (p != std::string::npos)
+		if (p != std::string::npos) {
+			record_swr_raw(fm_bcd(replystr.substr(p + 6),3));
 			mtr = (int)ceil(fm_bcd(replystr.substr(p + 6),3) / 2.55 );
+		}
 	}
 	get_trace(2, "get_swr()", str2hex(replystr.c_str(), replystr.length()));
 	return mtr;

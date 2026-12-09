@@ -30,6 +30,7 @@
 #include "serial.h"
 
 #include "rigs.h"
+#include "swr_calibration.h"
 
 const char *szNORIG = "NONE";
 
@@ -55,6 +56,7 @@ std::vector<std::string> &rigbase::dsp_SH = vDSPHI;
 
 rigbase::rigbase()
 {
+	reset_swr_ratio();
 	IDstr = "";
 	name_ = szNORIG;
 
@@ -671,3 +673,22 @@ char bcdval[100] = {
 '\x80', '\x81', '\x82', '\x83', '\x84', '\x85', '\x86', '\x87', '\x88', '\x89',
 '\x90', '\x91', '\x92', '\x93', '\x94', '\x95', '\x96', '\x97', '\x98', '\x99'
 };
+
+void rigbase::reset_swr_ratio()
+{
+	swr_ratio_ = -1;
+	swr_ratio_overrange_ = false;
+}
+
+void rigbase::record_swr_raw(double raw)
+{
+	const swr_calibration::Profile *p = swr_calibration::profile(name_.c_str());
+	swr_ratio_ = swr_calibration::ratio(p, raw);
+	swr_ratio_overrange_ = swr_ratio_ >= 1 && swr_calibration::overrange(p, raw);
+}
+
+void rigbase::record_swr_ratio(double ratio)
+{
+	swr_ratio_ = std::isfinite(ratio) && ratio >= 1 ? ratio : -1;
+	swr_ratio_overrange_ = false;
+}

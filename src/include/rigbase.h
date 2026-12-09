@@ -341,6 +341,8 @@ public:
 	std::string replystr;
 
 protected:
+	double swr_ratio_;
+	bool swr_ratio_overrange_;
 	std::string cmd; // command string
 	std::string rsp; // expected response string (header etc)
 
@@ -429,6 +431,12 @@ public:
 
 	virtual int  get_smeter(void) {return -1;}
 	virtual int  get_swr(void) {return -1;}
+	// Drivers record original CAT counts before legacy display scaling.
+	void reset_swr_ratio();
+	void record_swr_raw(double raw);
+	void record_swr_ratio(double ratio);
+	double swr_ratio() const { return swr_ratio_; }
+	bool swr_ratio_overrange() const { return swr_ratio_overrange_; }
 	virtual int  get_alc(void) {return -1;}
 	virtual double get_idd(void) {return 0;}
 

@@ -467,6 +467,7 @@ int RIG_TT516::get_smeter()
 int RIG_TT516::get_swr()
 {
 	double swr = (fwdv + refv) / (fwdv - refv + .0001);
+	record_swr_ratio(swr);
 	swr -= 1.0;
 	swr *= 25.0;
 	if (swr < 0) swr = 0;

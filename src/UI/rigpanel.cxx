@@ -34,6 +34,8 @@
 #include "socket_io.h"
 #include "hspinner.h"
 #include "ui.h"
+#include "rig_meters.h"
+#include "workspace.h"
 #include "cwioUI.h"
 #include "cwio.h"
 #include "fsk.h"
@@ -662,6 +664,7 @@ static void cb_btn_tune_on_off(Fl_Light_Button *, void *) {
 }
 
 static void cb_btn_show_controls(Fl_Button*, void*) {
+	if (workspace_active()) { workspace_show_extras(); return; }
 	show_controls();
 }
 

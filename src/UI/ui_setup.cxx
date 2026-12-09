@@ -170,9 +170,9 @@ static void cb_btn_tab_defcolor(Fl_Button *, void*) {
 
 
 Fl_Double_Window* DisplayDialog() {
-	Fl_Double_Window* w = new Fl_Double_Window(424, 280, _("Flrig User Interface"));
+	Fl_Double_Window* w = new Fl_Double_Window(424, 394, _("Flrig User Interface"));
 
-	Fl_Group* su_grp1 = new Fl_Group(2, 2, 420, 40, _("Main Dialog Aspect Ratio (change requires restart)"));
+	Fl_Group* su_grp1 = new Fl_Group(2, 2, 420, 40, _("Original layout preset (restart required)"));
 		su_grp1->box(FL_ENGRAVED_FRAME);
 		su_grp1->align(Fl_Align(FL_ALIGN_TOP_LEFT|FL_ALIGN_INSIDE));
 
@@ -525,6 +525,31 @@ Fl_Double_Window* DisplayDialog() {
 		btn_tab_defcolor->callback((Fl_Callback *)cb_btn_tab_defcolor);
 
 	su_grp7->end();
+
+	Fl_Group *workspace_settings_group = new Fl_Group(2,280,420,78,_("Appearance / workspace"));
+	workspace_settings_group->box(FL_THIN_UP_BOX);
+	workspace_settings_group->labelsize(11);
+	workspace_settings_group->align(FL_ALIGN_TOP_LEFT|FL_ALIGN_INSIDE);
+	workspace_theme_choice = new Fl_Choice(72,302,104,22,_("Theme"));
+	workspace_theme_choice->labelsize(12);
+	workspace_theme_choice->textsize(12);
+	workspace_theme_choice->add("Light|Dark|Custom|Cobalt Glass");
+	workspace_theme_choice->value(workspace_theme());
+	workspace_theme_choice->tooltip(_("Apply appearance on OK; Custom preserves the color controls above"));
+	workspace_enabled_choice = new Fl_Check_Button(194,302,218,22,_("Movable panels"));
+	workspace_enabled_choice->labelsize(12);
+	workspace_enabled_choice->value(workspace_enabled());
+	workspace_enabled_choice->tooltip(_("Resizable VFO, meter and slider panels; Arrange unlocks their positions"));
+	workspace_slider_step_choice = new Fl_Choice(102,330,74,22,_("Slider snap"));
+	workspace_slider_step_choice->labelsize(12);
+	workspace_slider_step_choice->textsize(12);
+	workspace_slider_step_choice->add("1|5|10");
+	workspace_slider_step_choice->value(workspace_slider_step()==10?2:workspace_slider_step()==5?1:0);
+	workspace_slider_step_choice->tooltip(_("Snap user adjustments to increments of 1, 5 or 10 units; preserve the radio's minimum step"));
+	workspace_settings_group->end();
+	btnReset->position(btnReset->x(),368);
+	btnCancel->position(btnCancel->x(),368);
+	btnOkDisplayDialog->position(btnOkDisplayDialog->x(),368);
 
 	w->end();
 

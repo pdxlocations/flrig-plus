@@ -527,8 +527,10 @@ int RIG_TT538::get_swr()
 {
 	double swr, nu;
 	if (fwdpwr == 0) return 0;
-	if (fwdpwr == refpwr) return 100;
+	if (fwdpwr == refpwr) { record_swr_ratio(10.0); return 100; }
 	nu = sqrt(refpwr / fwdpwr);
+	// Hamlib tt538_get_level uses these raw forward/reflected readings.
+	record_swr_ratio(refpwr / fwdpwr > 0.9 ? 10.0 : 1.0 / (1.0 - refpwr / fwdpwr));
 	swr = (1 + nu) / (1 - nu) - 1.0;
 	swr *= 16.67;
 	if (swr < 0) swr = 0;
