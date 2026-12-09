@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Package the native MinGW executable and its recursive runtime DLLs."""
+import os
 import pathlib
 import re
 import shutil
@@ -16,6 +17,7 @@ system = {'kernel32.dll', 'user32.dll', 'gdi32.dll', 'advapi32.dll', 'shell32.dl
           'imm32.dll', 'version.dll', 'shlwapi.dll', 'setupapi.dll', 'winspool.drv',
           'bcrypt.dll', 'dwmapi.dll', 'opengl32.dll', 'glu32.dll', 'secur32.dll',
           'crypt32.dll', 'iphlpapi.dll', 'normaliz.dll', 'dnsapi.dll', 'usp10.dll'}
+system_dir = pathlib.Path(os.environ.get('SystemRoot', 'C:/Windows')) / 'System32'
 files = {exe.name.lower(): exe}
 queue = [exe]
 while queue:
@@ -24,7 +26,8 @@ while queue:
                             capture_output=True, text=True).stdout
     for dll in re.findall(r'DLL Name:\s*(\S+)', result):
         key = dll.lower()
-        if key in files or key in system or key.startswith(('api-ms-', 'ext-ms-')):
+        if (key in files or key in system or key.startswith(('api-ms-', 'ext-ms-'))
+                or (system_dir / dll).is_file()):
             continue
         dependency = next((p for folder in (exe.parent, bin_dir)
                            for p in folder.iterdir() if p.name.lower() == key), None)

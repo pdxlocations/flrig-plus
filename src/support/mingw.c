@@ -240,6 +240,7 @@ int socketpair(int family, int type, int protocol, int *sv)
 
 /******************************************************************************/
 
+#if !HAVE_DECL_NANOSLEEP
 int nanosleep(const struct timespec *req, struct timespec *rem)
 {
 	if (unlikely(req->tv_nsec < 0 || req->tv_nsec < 0L || req->tv_nsec > 999999999L)) {
@@ -253,6 +254,7 @@ int nanosleep(const struct timespec *req, struct timespec *rem)
 	}
 	return 0;
 }
+#endif
 
 /*
 BOOL GetOsInfo(LPSTR OsName, LPSTR Release, LPSTR Version);

@@ -78,7 +78,9 @@ int mingw_rename(const char*, const char*);
 #  define EADDRINUSE WSAEADDRINUSE
 #endif
 
+#if !HAVE_DECL_NANOSLEEP
 int nanosleep (const struct timespec *req, struct timespec *rem);
+#endif
 int socketpair(int family, int type, int protocol, int *sv);
 
 /* uname */
