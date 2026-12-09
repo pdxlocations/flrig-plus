@@ -77,6 +77,8 @@ def main():
     port = free_port()
     with tempfile.TemporaryDirectory(prefix='flrig-rigctl-') as directory:
         log = pathlib.Path(directory) / 'rigctl.log'
+        if os.name != 'nt':
+            subprocess.run([fixture, '--check-descriptors', str(log)], check=True, timeout=10)
         # Space in executable path also verifies argv handling without a shell.
         alias = pathlib.Path(directory) / 'hamlib rigctld'
         alias.symlink_to(daemon)

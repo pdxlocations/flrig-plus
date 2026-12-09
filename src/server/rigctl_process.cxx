@@ -13,6 +13,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <dirent.h>
 extern char **environ;
 #endif
 
@@ -96,8 +97,36 @@ bool RigctlProcess::start(const std::string& executable,const std::string& addre
     error=posix_spawn_file_actions_addopen(&actions,STDOUT_FILENO,logfile.c_str(),O_WRONLY|O_CREAT|O_TRUNC,0600);
     if(!error)error=posix_spawn_file_actions_adddup2(&actions,STDOUT_FILENO,STDERR_FILENO);
     if(!error)error=posix_spawn_file_actions_addopen(&actions,STDIN_FILENO,"/dev/null",O_RDONLY,0);
+    // A CAT bridge must never inherit flrig's serial device or listening sockets.
+    // On macOS close-on-exec-by-default also covers descriptors opened by another
+    // thread between preparing these actions and spawning the child.
+    posix_spawnattr_t attributes;
+    int attribute_error=posix_spawnattr_init(&attributes);
+    if(!error)error=attribute_error;
+#ifdef POSIX_SPAWN_CLOEXEC_DEFAULT
+    if(!error)error=posix_spawnattr_setflags(&attributes,POSIX_SPAWN_CLOEXEC_DEFAULT);
+#else
+    DIR *descriptors=NULL;
+    if(!error) {
+        descriptors=opendir("/proc/self/fd");
+        if(!descriptors)descriptors=opendir("/dev/fd");
+        if(!descriptors)error=errno;
+    }
+    if(descriptors) {
+        while(!error) {
+            errno=0;
+            dirent *entry=readdir(descriptors);
+            if(!entry) { error=errno;break; }
+            char *end=NULL;long fd=std::strtol(entry->d_name,&end,10);
+            if(*entry->d_name && !*end && fd>STDERR_FILENO && fd!=dirfd(descriptors))
+                error=posix_spawn_file_actions_addclose(&actions,int(fd));
+        }
+        closedir(descriptors);
+    }
+#endif
     pid_t child=-1;
-    if(!error)error=posix_spawnp(&child,executable.c_str(),&actions,NULL,argv.data(),environ);
+    if(!error)error=posix_spawnp(&child,executable.c_str(),&actions,&attributes,argv.data(),environ);
+    if(!attribute_error)posix_spawnattr_destroy(&attributes);
     posix_spawn_file_actions_destroy(&actions);
     if(error) { status_="Cannot start rigctld: "+std::string(std::strerror(error));return false; }
     pid_=child;
