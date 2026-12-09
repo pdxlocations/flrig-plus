@@ -33,7 +33,7 @@ binary. The workflow uses the architecture supplied by its macOS runner.
 On Debian/Ubuntu:
 
 ```sh
-sudo apt-get install autoconf automake g++ libfltk1.3-dev libjpeg-dev libpng-dev libxft-dev libxinerama-dev
+sudo apt-get install autoconf automake g++ libfltk1.3-dev libjpeg-dev libpng-dev libxft-dev libxinerama-dev libudev-dev
 make -f build.mk linux
 ```
 
