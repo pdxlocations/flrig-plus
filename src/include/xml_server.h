@@ -43,6 +43,7 @@
 #include <FL/fl_show_colormap.H>
 #include <FL/fl_ask.H>
 
+extern bool xml_server_available(int port);
 extern void start_server(int port = 12345);
 extern void exit_server();
 extern void set_server_port(int port = 12345);

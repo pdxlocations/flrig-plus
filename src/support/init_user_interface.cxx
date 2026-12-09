@@ -22,6 +22,7 @@
 #include "support.h"
 #include "ptt.h"
 #include "workspace.h"
+#include "rigctl_server.h"
 
 extern bool testmode;
 
@@ -2518,6 +2519,7 @@ Press 'Init' button."));
 	Fl::flush();
 
 	xcvr_online = true;
+	rigctl_server_radio_changed();
 	box_xcvr_connect->color(FL_GREEN);
 	box_xcvr_connect->redraw();
 

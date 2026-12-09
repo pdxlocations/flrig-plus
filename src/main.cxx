@@ -76,6 +76,7 @@
 #include "util.h"
 #include "gettext.h"
 #include "xml_server.h"
+#include "rigctl_server.h"
 //#include "xml_io.h"
 #include "serial.h"
 #include "ui.h"
@@ -366,7 +367,7 @@ void startup(void*)
 			break;
 		case wide_ui :
 		{
-			if (EXPAND_CONTROLS && selrig->has_extras) return;
+			if (EXPAND_CONTROLS && selrig->has_extras) break;
 			btn_show_controls->label("@-22->");
 			btn_show_controls->redraw_label();
 			mainwindow->redraw();
@@ -376,6 +377,7 @@ void startup(void*)
 			break;
 	}
 	start_server(xmlport);
+	rigctl_server_start(xmlport);
 
 }
 

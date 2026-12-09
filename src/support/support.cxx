@@ -64,6 +64,7 @@
 #include "fsk.h"
 #include "fskioUI.h"
 #include "xml_server.h"
+#include "rigctl_server.h"
 #include "gpio_ptt.h"
 #include "cmedia.h"
 #include "tmate2.h"
@@ -4028,6 +4029,7 @@ void TRACED(cbExit)
 	progStatus.bandwidths = selrig->get_BANDWIDTHS();
 
 	progStatus.saveLastState();
+	rigctl_server_stop();
 	closeRig();
 
 	stop_cwio_thread();

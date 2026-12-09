@@ -3505,12 +3505,17 @@ void * xml_thread_loop(void *d)
 	return NULL;
 }
 
+static int listening_port = 0;
+bool xml_server_available(int port) { return port > 0 && listening_port == port; }
+
 void start_server(int port)
 {
 //	XmlRpc::setVerbosity(progStatus.rpc_level);
 
 // Create the server socket on the specified port
-	rig_server.bindAndListen(port);
+	listening_port = 0;
+	if (!rig_server.bindAndListen(port)) return;
+	listening_port = port;
 
 // Enable introspection
 	rig_server.enableIntrospection(true);
@@ -3524,13 +3529,16 @@ void start_server(int port)
 
 void exit_server()
 {
+	listening_port = 0;
 	rig_server.exit();
 	run_server = false;
 }
 
 void set_server_port(int port)
 {
-	rig_server.bindAndListen(port);
+	listening_port = 0;
+	if (!rig_server.bindAndListen(port)) return;
+	listening_port = port;
 }
 
 std::string print_xmlhelp()

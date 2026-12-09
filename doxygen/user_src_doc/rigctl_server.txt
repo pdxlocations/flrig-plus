@@ -1,0 +1,52 @@
+Rigctl server
+=============
+
+Config > Server includes a managed Hamlib rigctld server. Enable "Rigctl server
+(Hamlib)" and click Apply. The settings are saved in rigctl.prefs and the server
+starts with flrig on subsequent launches. Uncheck and Apply to stop it.
+
+In the other CAT application select "Hamlib NET rigctl" (model 2), host
+127.0.0.1 and port 4532. Keep flrig connected to the radio. Applications share
+flrig's existing connection; do not open the same serial port in another app.
+Frequency, mode, VFO, split, PTT and other commands are provided by Hamlib's
+FLRig backend, subject to the connected radio's and backend's capabilities.
+All existing flrig radio drivers remain available.
+
+Hamlib's rigctld executable must be installed separately. flrig looks on PATH,
+/opt/homebrew/bin, /usr/local/bin and /usr/bin. On Windows it searches PATH.
+The rigctld field accepts an executable path (including spaces), not a shell
+command. On macOS, an existing Homebrew Hamlib install supplies rigctld.
+There is no new compile-time Hamlib dependency.
+
+Listen defaults to 127.0.0.1 (local applications). Other interface addresses
+can be selected for LAN clients; the protocol has no authentication, so expose
+it only on a trusted network. Each flrig instance needs distinct XML-RPC and
+rigctl ports. XML-RPC must remain enabled. The child uses model 4 (FLRig),
+connecting to this instance's XML-RPC port on 127.0.0.1. Reinitializing a radio
+or applying new server settings restarts the child and disconnects CAT clients;
+reconnect them to refresh their capabilities. Normal flrig shutdown stops the
+managed child, without stopping independently launched rigctld processes.
+
+The status line reports process startup and unexpected exits; it does not
+assert that a radio is connected. Diagnostics are written to rigctl.log in the
+flrig configuration directory, replaced at each start. If a port is occupied,
+choose another port or stop the other listener, then Apply. If rigctld cannot
+start, verify the executable path and install Hamlib if necessary.
+
+Protocol documentation: https://hamlib.sourceforge.net/html/rigctld.1.html
+
+Isolated integration tests
+--------------------------
+c++ -std=c++11 -Isrc/include tests/rigctl_process_test.cxx \
+    src/server/rigctl_process.cxx -o /tmp/rigctl-process-test
+python3 tests/rigctl_server_test.py /tmp/rigctl-process-test
+
+These tests require rigctl and rigctld on PATH. They use ephemeral loopback
+ports and a fake XML-RPC radio, never a real radio or a user's flrig profile.
+
+Native integration (desktop session required):
+make -C <build-dir>/src rigctl-smoke
+python3 tests/rigctl_gui_test.py <build-dir>/src/rigctl-smoke
+
+The native test uses temporary profiles and random ports and verifies the real
+flrig XML-RPC bridge, persisted startup and production shutdown across launches.

@@ -272,6 +272,10 @@ flrig_SOURCES += \
 	widgets/ValueSlider.cxx \
 	widgets/hspinner.cxx \
 	support/tod_clock.cxx \
+	server/rigctl_process.cxx \
+	server/rigctl_server.cxx \
+	include/rigctl_process.h \
+	include/rigctl_server.h \
 	server/xml_server.cxx \
 	cwio/cwio.cxx \
 	cwio/morse.cxx \
@@ -510,10 +514,17 @@ EXTRA_DIST += \
 
 # GUI integration smoke test. Run explicitly with an isolated --config-dir and
 # --test; building it does not start a GUI or contact a radio.
-check_PROGRAMS = workspace-smoke
+check_PROGRAMS = workspace-smoke rigctl-smoke
 workspace_smoke_SOURCES = ../tests/workspace_smoke.cxx
 workspace_smoke_CPPFLAGS = $(flrig_CPPFLAGS)
 workspace_smoke_CXXFLAGS = $(flrig_CXXFLAGS)
 workspace_smoke_LDFLAGS = $(flrig_LDFLAGS)
 workspace_smoke_LDADD = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS)) $(flrig_LDADD)
 workspace_smoke_DEPENDENCIES = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS))
+
+rigctl_smoke_SOURCES = ../tests/rigctl_smoke.cxx
+rigctl_smoke_CPPFLAGS = $(flrig_CPPFLAGS)
+rigctl_smoke_CXXFLAGS = $(flrig_CXXFLAGS)
+rigctl_smoke_LDFLAGS = $(flrig_LDFLAGS)
+rigctl_smoke_LDADD = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS)) $(flrig_LDADD)
+rigctl_smoke_DEPENDENCIES = $(filter-out flrig-main.$(OBJEXT),$(flrig_OBJECTS))

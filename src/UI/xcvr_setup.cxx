@@ -27,6 +27,7 @@
 #include "rigs.h"
 #include "trace.h"
 #include "xml_server.h"
+#include "rigctl_server.h"
 
 #include "XmlRpc.h"
 
@@ -619,6 +620,7 @@ static void cb_server_port(Fl_Input2* o, void*) {
 	progStatus.xmlport = o->value();
 	::xmlport = atoi(progStatus.xmlport.c_str());
 	set_server_port(::xmlport);
+	rigctl_server_start(::xmlport);
 }
 
 static void cb_poll_smeter(Fl_Check_Button* o, void*) {
@@ -1670,26 +1672,16 @@ Fl_Group *createSERVER(int X, int Y, int W, int H, const char *label)
 	Fl_Group * tabSERVER = new Fl_Group(X, Y, W, H, label);
 	tabSERVER->hide();
 
-	server_text = new Fl_Box(X + 30, Y + 10, W - 60, 60,
-_("\
-Change port if multiple instances of flrig / fldigi will\n\
-execute concurrently.  Be sure to change the respective\n\
-fldigi configuration item for xmlrpc server port."));
-	server_text->box(FL_FLAT_BOX);
-	server_text->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-
-	inp_serverport = new Fl_Input2(X + 120, Y + 80, 100, 22, _("Xmlrpc port:"));
-	inp_serverport->tooltip(_("Socket port for xmlrpc server"));
+	inp_serverport = new Fl_Input2(X + 110, Y + 12, 80, 24, _("XML-RPC port:"));
 	inp_serverport->type(2);
 	inp_serverport->callback((Fl_Callback*)cb_server_port);
 	inp_serverport->value(progStatus.xmlport.c_str());
 	inp_serverport->when(FL_ENTER);
-
-	box_fldigi_connect = new Fl_Box(X + 25, Y + 145, 18, 18, _("Xmlrpc Client Connected"));
-	box_fldigi_connect->tooltip(_("Lit when connected to external xmlrpc client"));
+	box_fldigi_connect = new Fl_Box(X + 215, Y + 16, 16, 16, _("XML-RPC client"));
 	box_fldigi_connect->box(FL_DIAMOND_DOWN_BOX);
 	box_fldigi_connect->color(FL_LIGHT1);
 	box_fldigi_connect->align(Fl_Align(FL_ALIGN_RIGHT));
+	rigctl_server_controls(X, Y + 60, W);
 
 	tabSERVER->end();
 
