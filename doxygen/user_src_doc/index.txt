@@ -359,8 +359,8 @@ $ gpio readall
 
 \subsection ssAUX Configure auxiliary ports
 <center>
-\image latex config/aux.png "I/O Ports - Aux" width=4.9in
-\image html config/aux.png "I/O Ports - Aux"
+\image latex config/auxiliary.png "I/O Ports - Aux" width=4.9in
+\image html config/auxiliary.png "I/O Ports - Aux"
 </center>
 <br>
 

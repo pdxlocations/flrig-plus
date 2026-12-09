@@ -296,7 +296,7 @@ flrig_plus_SOURCES += \
 # Additional source files that are distributed
 EXTRA_DIST = \
 	config.h \
-	flrig_plus_icon.cxx \
+	flrig_icon.cxx \
 	cmedia/hid_lin.cxx \
 	cmedia/hid_mac.cxx \
 	cmedia/hid_win.cxx \
