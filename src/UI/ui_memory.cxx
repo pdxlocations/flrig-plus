@@ -104,7 +104,7 @@ void cbFreqFontBrowser()
 }
 
 Fl_Double_Window* Memory_Dialog() {
-	Fl_Double_Window* w = new Fl_Double_Window(600, 182, _("Flrig Memory"));
+	Fl_Double_Window* w = new Fl_Double_Window(600, 182, _("flrig+ Memory"));
 
 	Fl_Group* mm_grp1 = new Fl_Group(0, 0, 600, 155);
 		mm_grp1->box(FL_FLAT_BOX);

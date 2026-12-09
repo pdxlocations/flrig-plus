@@ -402,7 +402,7 @@ void park_extras() {
         extra_detached=true;
     }
     if(!tabs_dialog){
-        Fl_Group *previous=Fl_Group::current();tabs_dialog=new Fl_Double_Window(1024,240,"flrig extra controls");
+        Fl_Group *previous=Fl_Group::current();tabs_dialog=new Fl_Double_Window(1024,240,"flrig+ extra controls");
         tabs_dialog->end();Fl_Group::current(previous);
     }
     // A hidden legacy parent is insufficient: rig refreshes can show its tabs

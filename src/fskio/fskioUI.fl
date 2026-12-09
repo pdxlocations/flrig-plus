@@ -525,7 +525,7 @@ Disable - 2 stop bits} xywh {339 46 23 15} down_box DOWN_BOX align 4
 Function {new_fsklogbook_dialog()} {open
 } {
   Fl_Window {} {
-    label {Flrig RTTY Log} open
+    label {flrig+ RTTY Log} open
     xywh {610 351 670 284} type Double visible
   } {
     Fl_Menu_Bar FSKlog_menubar {open

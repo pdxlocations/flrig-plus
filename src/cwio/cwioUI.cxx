@@ -1337,7 +1337,7 @@ static void cb_brwsr_cwlog_entries(Fl_Browser*, void*) {
 
 Fl_Double_Window* new_cwlogbook_dialog() {
   Fl_Double_Window* w;
-  { Fl_Double_Window* o = new Fl_Double_Window(670, 280, _("Flrig CW Log"));
+  { Fl_Double_Window* o = new Fl_Double_Window(670, 280, _("flrig+ CW Log"));
     w = o; if (w) {/* empty */}
     { CWlog_menubar = new Fl_Menu_Bar(0, 0, 670, 20);
       if (!menu_CWlog_menubar_i18n_done) {

@@ -170,7 +170,7 @@ static void cb_btn_tab_defcolor(Fl_Button *, void*) {
 
 
 Fl_Double_Window* DisplayDialog() {
-	Fl_Double_Window* w = new Fl_Double_Window(424, 394, _("Flrig User Interface"));
+	Fl_Double_Window* w = new Fl_Double_Window(424, 394, _("flrig+ User Interface"));
 
 	Fl_Group* su_grp1 = new Fl_Group(2, 2, 420, 40, _("Original layout preset (restart required)"));
 		su_grp1->box(FL_ENGRAVED_FRAME);

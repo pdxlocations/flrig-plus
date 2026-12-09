@@ -1061,7 +1061,7 @@ static void cb_brwsr_fsklog_entries(Fl_Browser*, void*) {
 
 Fl_Double_Window* new_fsklogbook_dialog() {
   Fl_Double_Window* w;
-  { Fl_Double_Window* o = new Fl_Double_Window(670, 284, _("Flrig RTTY Log"));
+  { Fl_Double_Window* o = new Fl_Double_Window(670, 284, _("flrig+ RTTY Log"));
     w = o; if (w) {/* empty */}
     { FSKlog_menubar = new Fl_Menu_Bar(0, 0, 670, 20);
       if (!menu_FSKlog_menubar_i18n_done) {

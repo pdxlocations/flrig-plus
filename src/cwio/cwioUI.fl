@@ -653,7 +653,7 @@ reset_cwioport();}
 Function {new_cwlogbook_dialog()} {open
 } {
   Fl_Window {} {
-    label {Flrig CW Log} open
+    label {flrig+ CW Log} open
     xywh {529 314 670 280} type Double visible
   } {
     Fl_Menu_Bar CWlog_menubar {open
