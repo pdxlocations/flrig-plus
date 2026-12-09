@@ -89,15 +89,17 @@ endif
 install-data-local:
 	if test -f $(srcdir)/../data/flrig.xpm; then \
 	    $(mkinstalldirs) $(DESTDIR)/$(datadir)/pixmaps; \
-	    $(INSTALL_DATA) $(srcdir)/../data/flrig.xpm $(DESTDIR)/$(datadir)/pixmaps; \
+	    $(INSTALL_DATA) $(srcdir)/../data/flrig.xpm $(DESTDIR)/$(datadir)/pixmaps/flrig-plus.xpm; \
 	fi
+	$(mkinstalldirs) $(DESTDIR)/$(datadir)/pixmaps
+	$(INSTALL_DATA) $(srcdir)/../data/flrig.png $(DESTDIR)/$(datadir)/pixmaps/flrig-plus.png
 	if test -f $(srcdir)/../data/flrig.desktop; then \
 	    $(mkinstalldirs) $(DESTDIR)/$(datadir)/applications; \
 	    $(INSTALL_DATA) $(srcdir)/../data/flrig.desktop $(DESTDIR)/$(datadir)/applications/flrig-plus.desktop; \
 	fi
 
 uninstall-local:
-	rm -f $(DESTDIR)/$(datadir)/pixmaps/flrig.xpm
+	rm -f $(DESTDIR)/$(datadir)/pixmaps/flrig-plus.xpm $(DESTDIR)/$(datadir)/pixmaps/flrig-plus.png
 	rm -f $(DESTDIR)/$(datadir)/applications/flrig-plus.desktop
 
 INSTALLER_FILE = flrig-plus-$(FLRIG_VERSION)_setup.exe

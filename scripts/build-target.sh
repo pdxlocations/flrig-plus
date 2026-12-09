@@ -26,7 +26,8 @@ case "$platform" in
     mkdir -p "$stage/bin" "$stage/share/applications" "$stage/share/pixmaps"
     cp src/flrig-plus "$stage/bin/"
     cp "$root/data/flrig.desktop" "$stage/share/applications/flrig-plus.desktop"
-    cp "$root/data/flrig.xpm" "$stage/share/pixmaps/"
+    cp "$root/data/flrig.xpm" "$stage/share/pixmaps/flrig-plus.xpm"
+    cp "$root/data/flrig.png" "$stage/share/pixmaps/flrig-plus.png"
     cp "$root/COPYING" "$root/BUILDING.md" "$stage/"
     tar -C "$build_dir/package" -czf "$root/dist/flrig-plus-linux-$(uname -m).tar.gz" flrig-plus
     ;;

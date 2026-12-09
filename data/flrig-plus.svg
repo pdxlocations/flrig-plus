@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>flrig+ Cobalt Glass radio icon</title>
+  <defs>
+    <linearGradient id="case" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#414b60"/><stop offset=".12" stop-color="#222b3c"/><stop offset="1" stop-color="#0b101a"/></linearGradient>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#030b28"/><stop offset=".48" stop-color="#062b9f"/><stop offset="1" stop-color="#1656ed"/></linearGradient>
+    <linearGradient id="silver" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#8e9aaf"/><stop offset=".46" stop-color="#424d60"/><stop offset=".5" stop-color="#242d3d"/><stop offset="1" stop-color="#465268"/></linearGradient>
+    <linearGradient id="meter"><stop stop-color="#d7e7ff"/><stop offset="1" stop-color="#397bff"/></linearGradient>
+    <linearGradient id="badge" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#4f94ff"/><stop offset="1" stop-color="#1450d8"/></linearGradient>
+    <g id="one"><path d="M64 12V148"/></g>
+    <g id="four"><path d="M8 12V79H64M64 12V148"/></g>
+    <g id="nine"><path d="M8 12H64V148H8M8 12V79H64"/></g>
+    <g id="five"><path d="M64 12H8V79H64V148H8"/></g>
+  </defs>
+  <!-- Dark instrument housing and a restrained polished bezel. -->
+  <rect x="96" y="108" width="832" height="824" rx="156" fill="#000" opacity=".24"/>
+  <rect x="96" y="92" width="832" height="824" rx="156" fill="url(#case)" stroke="#69778f" stroke-width="8"/>
+  <rect x="112" y="108" width="800" height="792" rx="142" fill="none" stroke="#a7b7d0" stroke-opacity=".12" stroke-width="3"/>
+  <!-- The cobalt VFO glass, with a bright lower edge like the workspace. -->
+  <rect x="152" y="184" width="720" height="386" rx="32" fill="#020716" stroke="#8aa6d0" stroke-width="5"/>
+  <rect x="162" y="194" width="700" height="366" rx="24" fill="url(#glass)"/>
+  <path d="M180 214H844" stroke="#b8d7ff" stroke-opacity=".24" stroke-width="3"/>
+  <path d="M178 548H846" stroke="#70a2ff" stroke-width="5"/>
+  <!-- Italic, outlined frequency digits: no external fonts required. -->
+  <g transform="matrix(1.18 0 -0.208 1.18 218 296)" fill="none" stroke="#f7faff" stroke-width="17" stroke-linejoin="bevel" stroke-linecap="square">
+    <use xlink:href="#one"/>
+    <use xlink:href="#four" x="90"/>
+    <path d="M194 144H196" stroke-width="19"/>
+    <use xlink:href="#one" x="218"/>
+    <use xlink:href="#nine" x="308"/>
+    <use xlink:href="#five" x="398"/>
+  </g>
+  <!-- VFO marker and mode badge echo the small technical details of the UI. -->
+  <g fill="#b9d4ff"><rect x="190" y="228" width="34" height="10" rx="2"/><rect x="234" y="228" width="58" height="10" rx="2"/></g>
+  <rect x="190" y="498" width="88" height="29" rx="4" fill="#093fae" stroke="#c9dfff" stroke-width="3"/>
+  <path d="M205 507V518H218V507M229 507H241M229 512H241M229 518H241M252 507V518" fill="none" stroke="#fff" stroke-width="3"/>
+  <!-- Compact S/power meter rows, segmented blue fill and amber peak. -->
+  <g stroke-width="19">
+    <path d="M190 632H826M190 679H826" stroke="#283448"/>
+
+  </g>
+  <rect x="180" y="623" width="15" height="19" fill="#d7e7ff"/>
+  <rect x="203" y="623" width="15" height="19" fill="#d1e3ff"/>
+  <rect x="226" y="623" width="15" height="19" fill="#cbdfff"/>
+  <rect x="249" y="623" width="15" height="19" fill="#c5dbff"/>
+  <rect x="272" y="623" width="15" height="19" fill="#c0d7ff"/>
+  <rect x="295" y="623" width="15" height="19" fill="#bad3ff"/>
+  <rect x="318" y="623" width="15" height="19" fill="#b4cfff"/>
+  <rect x="341" y="623" width="15" height="19" fill="#aecbff"/>
+  <rect x="364" y="623" width="15" height="19" fill="#a8c7ff"/>
+  <rect x="387" y="623" width="15" height="19" fill="#a2c3ff"/>
+  <rect x="410" y="623" width="15" height="19" fill="#9cbfff"/>
+  <rect x="433" y="623" width="15" height="19" fill="#97bbff"/>
+  <rect x="456" y="623" width="15" height="19" fill="#91b7ff"/>
+  <rect x="479" y="623" width="15" height="19" fill="#8bb3ff"/>
+  <rect x="502" y="623" width="15" height="19" fill="#85afff"/>
+  <rect x="525" y="623" width="15" height="19" fill="#7fabff"/>
+  <rect x="548" y="623" width="15" height="19" fill="#79a7ff"/>
+  <rect x="571" y="623" width="15" height="19" fill="#74a3ff"/>
+  <rect x="594" y="623" width="15" height="19" fill="#6e9fff"/>
+  <rect x="617" y="623" width="15" height="19" fill="#689bff"/>
+  <rect x="640" y="623" width="15" height="19" fill="#6297ff"/>
+  <rect x="663" y="623" width="15" height="19" fill="#5c93ff"/>
+  <rect x="180" y="670" width="15" height="19" fill="#d7e7ff"/>
+  <rect x="203" y="670" width="15" height="19" fill="#d1e3ff"/>
+  <rect x="226" y="670" width="15" height="19" fill="#cbdfff"/>
+  <rect x="249" y="670" width="15" height="19" fill="#c5dbff"/>
+  <rect x="272" y="670" width="15" height="19" fill="#c0d7ff"/>
+  <rect x="295" y="670" width="15" height="19" fill="#bad3ff"/>
+  <rect x="318" y="670" width="15" height="19" fill="#b4cfff"/>
+  <rect x="341" y="670" width="15" height="19" fill="#aecbff"/>
+  <rect x="364" y="670" width="15" height="19" fill="#a8c7ff"/>
+  <rect x="387" y="670" width="15" height="19" fill="#a2c3ff"/>
+  <rect x="410" y="670" width="15" height="19" fill="#9cbfff"/>
+  <rect x="433" y="670" width="15" height="19" fill="#97bbff"/>
+  <rect x="456" y="670" width="15" height="19" fill="#91b7ff"/>
+  <rect x="479" y="670" width="15" height="19" fill="#8bb3ff"/>
+  <rect x="502" y="670" width="15" height="19" fill="#85afff"/>
+  <rect x="525" y="670" width="15" height="19" fill="#7fabff"/>
+  <path d="M706 616V648M558 663V695" stroke="#ffc46d" stroke-width="6"/>
+  <!-- Silver soft keys, with a clear flrig+ mark at small icon sizes. -->
+  <rect x="180" y="744" width="214" height="100" rx="15" fill="url(#silver)" stroke="#8a98af" stroke-width="4"/>
+  <rect x="414" y="744" width="214" height="100" rx="15" fill="url(#silver)" stroke="#8a98af" stroke-width="4"/>
+  <path d="M262 794H312M496 794H546" stroke="#edf3ff" stroke-width="9"/>
+  <rect x="690" y="718" width="198" height="170" rx="44" fill="#060c18" opacity=".6"/>
+  <rect x="680" y="704" width="198" height="170" rx="44" fill="url(#badge)" stroke="#8abaff" stroke-width="5"/>
+  <path d="M779 746V832M736 789H822" stroke="#fff" stroke-width="21" stroke-linecap="square"/>
+</svg>
