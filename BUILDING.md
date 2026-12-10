@@ -98,3 +98,14 @@ done
 `workspace-smoke` and `rigctl-smoke` are optional native integration targets.
 Run GUI tests only in `--test` mode with an isolated configuration directory.
 See the test sources and [rigctl server notes](doxygen/user_src_doc/rigctl_server.txt).
+
+The complete launch–tune–quit–relaunch regression uses a simulated FT-891
+on a POSIX pseudo-terminal and isolated settings/ports (desktop required):
+
+```sh
+python3 tests/ft891_restart_test.py /path/to/build/src/flrig-plus --with-rigctl
+```
+
+Omit `--with-rigctl` when Hamlib is not installed. No physical radio is opened.
+
+Linux CI runs the restart regression under Xvfb.

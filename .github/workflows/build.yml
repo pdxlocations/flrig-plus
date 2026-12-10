@@ -26,7 +26,7 @@ jobs:
         run: brew install autoconf automake fltk pkg-config
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y autoconf automake g++ libfltk1.3-dev libjpeg-dev libpng-dev libxft-dev libxinerama-dev libudev-dev
+        run: sudo apt-get update && sudo apt-get install -y autoconf automake g++ libfltk1.3-dev libjpeg-dev libpng-dev libxft-dev libxinerama-dev libudev-dev xvfb
       - name: Build and package
         run: make -f build.mk ${{ matrix.target }}
       - name: Calibration and slider checks
@@ -36,6 +36,9 @@ jobs:
             c++ -std=c++11 -Isrc/include "tests/${test}_test.cxx" -o "build/${test}-test"
             "build/${test}-test"
           done
+      - name: Radio restart regression
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python3 tests/ft891_restart_test.py build/linux/src/flrig-plus
       - uses: actions/upload-artifact@v4
         with:
           name: flrig-plus-${{ matrix.target }}

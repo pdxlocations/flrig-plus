@@ -230,9 +230,9 @@ status progStatus = {
 //ft950 reversed RF gain values
 	false,		// bool ft950_rg_reverse
 
-	true,		// bool	restore_frequency;
-	true,		// bool	restore_mode;
-	true,		// bool	restore_bandwidth;
+	false,		// bool	restore_frequency;
+	false,		// bool	restore_mode;
+	false,		// bool	restore_bandwidth;
 	true,		// bool	restore_volume;
 	true,		// bool	restore_mic_gain;
 	true,		// bool	restore_rf_gain;
@@ -242,7 +242,7 @@ status progStatus = {
 	true,		// bool	restore_auto_notch;
 	true,		// bool	restore_noise;
 	true,		// bool	restore_squelch;
-	true,		// bool	restore_split;
+	false,		// bool	restore_split;
 	true,		// bool	restore_pre_att;
 	true,		// bool	restore_nr;
 	true,		// bool	restore_comp_on_off;
@@ -746,6 +746,7 @@ void status::saveLastState()
 	spref.set("use_rig_data", use_rig_data);
 //	spref.set("restore_rig_data", restore_rig_data);
 
+	spref.set("tuning_restore_policy", 1);
 	spref.set("restore_frequency", restore_frequency);
 	spref.set("restore_mode", restore_mode);
 	spref.set("restore_bandwidth", restore_bandwidth);
@@ -1436,6 +1437,16 @@ bool status::loadXcvrState(std::string xcvr)
 		if (spref.get("restore_nr", i, i)) restore_nr = i;
 		if (spref.get("restore_comp_on_off", i, i)) restore_comp_on_off = i;
 		if (spref.get("restore_comp_level", i, i)) restore_comp_level = i;
+
+		// Stock flrig restored startup tuning on exit by default. Migrate old
+		// profiles once so restarting does not undo the operator's last tuning.
+		// Explicit choices made after this migration remain available.
+		int tuning_restore_policy = 0;
+		spref.get("tuning_restore_policy", tuning_restore_policy, 0);
+		if (tuning_restore_policy < 1) {
+			restore_frequency = restore_mode = restore_bandwidth = restore_split = false;
+		}
+
 
 		if (spref.get("bool_spkr_on", i, i)) spkr_on = i;
 		spref.get("int_volume", volume, volume);

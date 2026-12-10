@@ -2251,23 +2251,23 @@ Fl_Group *createRestore(int X, int Y, int W, int H, const char *label)
 	tabRESTORE->hide();
 
 	Fl_Box *restore_box = new Fl_Box(X + 8, Y + 5, 455, 30,
-		_("Read / Restore these parameters"));
+		_("Restore these parameters on exit"));
 	restore_box->box(FL_ENGRAVED_FRAME);
 
 	btnRestoreFrequency = new Fl_Check_Button(X + 8, Y + 40, 20, 20, _("Freq"));
-	btnRestoreFrequency->tooltip(_("Restore frequency"));
+	btnRestoreFrequency->tooltip(_("On exit, retune the radio to its frequency from app startup"));
 	btnRestoreFrequency->callback((Fl_Callback*)cb_restore);
 	btnRestoreFrequency->align(Fl_Align(FL_ALIGN_RIGHT));
 	btnRestoreFrequency->value(progStatus.restore_frequency == 1);
 
 	btnRestoreMode = new Fl_Check_Button(X + 8, Y + 65, 20, 20, _("Mode"));
-	btnRestoreMode->tooltip(_("Restore Mode"));
+	btnRestoreMode->tooltip(_("On exit, restore the mode from app startup"));
 	btnRestoreMode->callback((Fl_Callback*)cb_restore);
 	btnRestoreMode->align(Fl_Align(FL_ALIGN_RIGHT));
 	btnRestoreMode->value(progStatus.restore_mode == 1);
 
 	btnRestoreBandwidth = new Fl_Check_Button(X + 8, Y + 90, 20, 20, _("Bandwidth"));
-	btnRestoreBandwidth->tooltip(_("Restore bandwidth"));
+	btnRestoreBandwidth->tooltip(_("On exit, restore the bandwidth from app startup"));
 	btnRestoreBandwidth->callback((Fl_Callback*)cb_restore);
 	btnRestoreBandwidth->align(Fl_Align(FL_ALIGN_RIGHT));
 	btnRestoreBandwidth->value(progStatus.restore_bandwidth == 1);

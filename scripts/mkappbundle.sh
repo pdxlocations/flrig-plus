@@ -49,12 +49,12 @@ function bundle()
 
 	$INSTALL_PROGRAM "${build}/$binary" "$appname/Contents/MacOS"
 	test "x$NOSTRIP" = "x" && ${STRIP:-strip} -S "$appname/Contents/MacOS/$binary"
-	$INSTALL_DATA "$icon" "$appname/Contents/Resources"
+	$INSTALL_DATA "$icon" "$appname/Contents/Resources/flrig-plus.icns"
 
 	echo "APPL${signature}" > "$appname/Contents/PkgInfo"
 	sed -e "s!%%IDENTIFIER%%!${identifier}!g; s!%%NAME%%!${name}!g;\
 		s!%%SIGNATURE%%!${signature}!g; s!%%BINARY%%!${binary}!g;\
-		s!%%VERSION%%!${version}!g; s!%%ICON%%!${icon##*/}!g;" < "$plist" > "$appname/Contents/Info.plist"
+		s!%%VERSION%%!${version}!g; s!%%ICON%%!flrig-plus.icns!g;" < "$plist" > "$appname/Contents/Info.plist"
 
 	if grep '%%[A-Z]*%%' "$appname/Contents/Info.plist"; then
 		echo "E: unsubstituted variables in $appname/Contents/Info.plist" >&2

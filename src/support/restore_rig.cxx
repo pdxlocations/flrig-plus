@@ -87,6 +87,17 @@ void TRACED(restore_xcvr_vals)
 	guard_lock serial_lock(&mutex_serial, "restore_xcvr_vals");
 	trace(1, "restore_xcvr_vals()");
 
+	if (!progStatus.restore_frequency && !progStatus.restore_mode &&
+		!progStatus.restore_bandwidth && !progStatus.restore_split) {
+		// Restore optional controls on the current VFO only. Selecting the
+		// other VFO can retune the receiver and resets FT-891 bandwidth.
+		restore_rig_vals_(selrig->inuse == onB ? xcvr_vfoB : xcvr_vfoA);
+		if (progStatus.start_stop_trace) ss_trace(false);
+		exit_commands();
+		return;
+	}
+
+
 	if (selrig->inuse == onA) {
 		selrig->selectB();
 	}

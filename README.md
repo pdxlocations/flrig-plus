@@ -36,7 +36,10 @@ saved tuning. The FT-891 is read without swapping its VFOs or sending frequency
 commands. Other drivers retain their selected-VFO readback and return to the
 original VFO. Drivers without hardware readback retain their cached displays
 without transmitting saved tuning. Manual tuning, memories and remote CAT
-commands remain available.
+commands remain available. Exit also leaves the current tuning and active VFO
+untouched by default. Existing profiles migrate once to disable legacy automatic
+frequency/mode/bandwidth/split restoration; those options can still be explicitly
+enabled under Config → Restore.
 
 ## Four signal/transmit meters
 

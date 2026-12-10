@@ -12,7 +12,7 @@ dnl major and minor must be integers; patch may
 dnl contain other characters or be empty
 m4_define(FLRIG_MAJOR,  [2])
 m4_define(FLRIG_MINOR,  [0])
-m4_define(FLRIG_PATCH,  [.0])
+m4_define(FLRIG_PATCH,  [.1])
 
 AC_INIT([flrig+], FLRIG_MAJOR.FLRIG_MINOR[]FLRIG_PATCH, [https://github.com/pdxlocations/flrig-plus/issues], [flrig-plus], [https://github.com/pdxlocations/flrig-plus])
 
