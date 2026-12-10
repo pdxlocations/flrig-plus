@@ -2356,8 +2356,8 @@ Fl_Group *createRestore(int X, int Y, int W, int H, const char *label)
 	btnRestoreCompLevel->align(Fl_Align(FL_ALIGN_RIGHT));
 	btnRestoreCompLevel->value(progStatus.restore_comp_level == 1);
 
-	btnUseRigData = new Fl_Check_Button(X + 248, Y + 190, 20, 20, _("Use xcvr data"));
-	btnUseRigData->tooltip(_("Set flrig to xcvr values at startup"));
+	btnUseRigData = new Fl_Check_Button(X + 248, Y + 190, 20, 20, _("Read control values"));
+	btnUseRigData->tooltip(_("Read control values from the radio. Startup frequencies and modes are always read from the radio."));
 	btnUseRigData->callback((Fl_Callback*)cb_restore);
 	btnUseRigData->align(Fl_Align(FL_ALIGN_RIGHT));
 	btnUseRigData->value(progStatus.use_rig_data == 1);

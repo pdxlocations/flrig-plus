@@ -191,23 +191,22 @@ void TRACED(rig_startup_data)
 
 	enable_xcvr_ui();
 
-// The FT-891 loses width WDH on A/B changes.  It also starts
-// with VFOA active, so no selectA() before reading VFOA values.
-
+	const int active_vfo = selrig->inuse;
 	if (selrig->name_ == rig_FT891.name_) {
+		// FA/FB expose both frequencies without swapping. SV resets bandwidth
+		// and used to require mode/frequency writes to repair it. Leave the
+		// active VFO alone; inactive mode/width use the driver's cache until
+		// the operator selects that VFO.
 		vfoA_startup_data();
-
-		selrig->selectB();		// first select call
 		vfoB_startup_data();
-
-// Restore VFOA mode, then freq and bandwidth
-		selrig->selectA();		// second select call
-		yaesu891UpdateA(&xcvr_vfoA);
 	} else {
-		selrig->selectB();		// first select call to FT897D
+		// Retain driver-specific selected-VFO readback, then return to the
+		// original VFO instead of always leaving the radio on A.
+		selrig->selectB();
 		vfoB_startup_data();
-		selrig->selectA();		// second select call
+		selrig->selectA();
 		vfoA_startup_data();
+		if (active_vfo == onB) selrig->selectB();
 	}
 
 	if (selrig->has_agc_control) {

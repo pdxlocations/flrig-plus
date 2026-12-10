@@ -7,6 +7,8 @@
     <linearGradient id="meter"><stop stop-color="#d7e7ff"/><stop offset="1" stop-color="#397bff"/></linearGradient>
     <linearGradient id="badge" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#4f94ff"/><stop offset="1" stop-color="#1450d8"/></linearGradient>
     <g id="one"><path d="M64 12V148"/></g>
+    <g id="seven"><path d="M8 12H64V148"/></g>
+    <g id="zero"><path d="M8 12H64V148H8Z"/></g>
     <g id="four"><path d="M8 12V79H64M64 12V148"/></g>
     <g id="nine"><path d="M8 12H64V148H8M8 12V79H64"/></g>
     <g id="five"><path d="M64 12H8V79H64V148H8"/></g>
@@ -21,13 +23,12 @@
   <path d="M180 214H844" stroke="#b8d7ff" stroke-opacity=".24" stroke-width="3"/>
   <path d="M178 548H846" stroke="#70a2ff" stroke-width="5"/>
   <!-- Italic, outlined frequency digits: no external fonts required. -->
-  <g transform="matrix(1.18 0 -0.208 1.18 218 296)" fill="none" stroke="#f7faff" stroke-width="17" stroke-linejoin="bevel" stroke-linecap="square">
-    <use xlink:href="#one"/>
-    <use xlink:href="#four" x="90"/>
-    <path d="M194 144H196" stroke-width="19"/>
+  <g transform="matrix(1.36 0 -0.24 1.36 250 280)" fill="none" stroke="#f7faff" stroke-width="17" stroke-linejoin="bevel" stroke-linecap="square">
+    <use xlink:href="#seven"/>
+    <path d="M104 144H106" stroke-width="19"/>
+    <use xlink:href="#one" x="128"/>
     <use xlink:href="#one" x="218"/>
-    <use xlink:href="#nine" x="308"/>
-    <use xlink:href="#five" x="398"/>
+    <use xlink:href="#zero" x="308"/>
   </g>
   <!-- VFO marker and mode badge echo the small technical details of the UI. -->
   <g fill="#b9d4ff"><rect x="190" y="228" width="34" height="10" rx="2"/><rect x="234" y="228" width="58" height="10" rx="2"/></g>

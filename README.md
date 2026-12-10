@@ -29,6 +29,15 @@ Screenshots show native controls with an isolated FT-891 test profile.
 - A UTC clock, per-VFO mode badges, MHz entry and grouped frequency displays
   such as `14.195.000`, with smaller, baseline-aligned final digits.
 
+## Read the radio at startup
+
+Startup adopts the radio's current VFO frequencies and modes instead of replaying
+saved tuning. The FT-891 is read without swapping its VFOs or sending frequency
+commands. Other drivers retain their selected-VFO readback and return to the
+original VFO. Drivers without hardware readback retain their cached displays
+without transmitting saved tuning. Manual tuning, memories and remote CAT
+commands remain available.
+
 ## Four signal/transmit meters
 
 **S, power, ALC and SWR** are visible together. Receive/transmit state,

@@ -32,6 +32,55 @@ static bool same_picture(const std::vector<unsigned char>& a,const std::vector<u
     for(std::size_t i=0;i<a.size();++i)if(std::abs(int(a[i])-int(b[i]))>1)return false;
     return true;
 }
+// Startup must never replay 14.110 MHz (or any saved tuning) into a rig.
+// This mock owns no serial connection and catches frequency/mode/width writes.
+class StartupRadio : public rigbase {
+public:
+    int writes=0, selections=0, reads_a=0, reads_b=0;
+    explicit StartupRadio(const rigbase& original) { static_cast<rigbase&>(*this)=original; }
+    unsigned long long get_vfoA() override { ++reads_a;return 7110000; }
+    unsigned long long get_vfoB() override { ++reads_b;return 14205000; }
+    int get_modeA() override { return 1; }
+    int get_modeB() override { return 1; }
+    int get_bwA() override { return 0; }
+    int get_bwB() override { return 0; }
+    void set_vfoA(unsigned long long) override { ++writes; }
+    void set_vfoB(unsigned long long) override { ++writes; }
+    void set_modeA(int) override { ++writes; }
+    void set_modeB(int) override { ++writes; }
+    void set_bwA(int) override { ++writes; }
+    void set_bwB(int) override { ++writes; }
+    void set_split(bool) override { ++writes; }
+    void selectA() override { ++selections;inuse=onA; }
+    void selectB() override { ++selections;inuse=onB; }
+};
+static void verify_startup_readback() {
+    guard_lock serial(&mutex_serial);
+    rigbase *original=selrig;const std::string original_name=xcvr_name;
+    const status saved_status=progStatus;
+    const XCVR_STATE saved_a=vfoA,saved_b=vfoB,saved_xa=xcvr_vfoA,saved_xb=xcvr_vfoB;
+    const bool was_b=vfo==&vfoB;
+    for(int ft891=0;ft891<2;++ft891)for(int active=0;active<2;++active)for(int saved=0;saved<2;++saved) {
+        StartupRadio radio(*original);
+        radio.name_=ft891?rig_FT891.name_:"Startup test radio";
+        radio.inuse=active?onB:onA;selrig=&radio;xcvr_name=radio.name_;
+        progStatus.use_rig_data=saved;
+        progStatus.freq_A=progStatus.freq_B=14110000;
+        init_generic_rig();
+        REQUIRE(radio.writes==0 && radio.reads_a>0 && radio.reads_b>0);
+        REQUIRE(radio.inuse==(active?onB:onA));
+        REQUIRE(!ft891 || radio.selections==0);
+        REQUIRE(vfoA.freq==7110000 && vfoB.freq==14205000);
+        REQUIRE(progStatus.freq_A==7110000 && progStatus.freq_B==14205000);
+        REQUIRE(FreqDispA->value()==7110000 && FreqDispB->value()==14205000);
+        REQUIRE(vfo==(active?&vfoB:&vfoA));
+        selrig=original;
+    }
+    xcvr_name=original_name;progStatus=saved_status;
+    vfoA=saved_a;vfoB=saved_b;xcvr_vfoA=saved_xa;xcvr_vfoB=saved_xb;vfo=was_b?&vfoB:&vfoA;
+    enable_xcvr_ui();setModeControl(NULL);updateBandwidthControl();highlight_vfo(NULL);
+    std::puts("STARTUP_READBACK_PASS: FT-891 and generic A/B, stale saved frequencies, both legacy settings, no tuning writes");
+}
 static int frequency_callbacks=0;
 static void verify_glass_frequency() {
     Fl_Group *previous=Fl_Group::current();Fl_Group::current(NULL);
@@ -264,6 +313,7 @@ static void verify(void *) {
     {Fl_Wheel_Slider slider(0,0,240,24);verify_snap(slider);}
     Fl_Group::current(previous);
     verify_glass_frequency();
+    verify_startup_readback();
     workspace_reset();
     workspace_arrange(true);verify_arrange_resize();workspace_arrange(false);
     workspace_reset();

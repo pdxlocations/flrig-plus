@@ -143,27 +143,16 @@ void init_TT550_tabs()
 
 void init_TT550()
 {
-	selrig->selectA();
-
-	vfoB.freq = progStatus.freq_B;
-	vfoB.imode = progStatus.imode_B;
-	vfoB.iBW = progStatus.iBW_B;
+	// Match generic startup: read the receiver, never replay saved tuning.
+	vfoA.freq = progStatus.freq_A = selrig->get_vfoA();
+	vfoA.imode = progStatus.imode_A = selrig->get_modeA();
+	vfoA.iBW = progStatus.iBW_A = selrig->get_bwA();
+	vfoB.freq = progStatus.freq_B = selrig->get_vfoB();
+	vfoB.imode = progStatus.imode_B = selrig->get_modeB();
+	vfoB.iBW = progStatus.iBW_B = selrig->get_bwB();
+	FreqDispA->value(vfoA.freq);
 	FreqDispB->value(vfoB.freq);
-	selrig->set_vfoB(vfoB.freq);
-	selrig->set_modeB(vfoB.imode);
-	selrig->set_bwB(vfoB.iBW);
-
-	vfoA.freq = progStatus.freq_A;
-	vfoA.imode = progStatus.imode_A;
-	vfoA.iBW = progStatus.iBW_A;
-	FreqDispA->value( vfoA.freq );
-	selrig->set_vfoA(vfoA.freq);
-	selrig->set_modeA(vfoA.imode);
-
-	vfo = &vfoA;
-
-	if (vfoA.iBW == -1) vfoA.iBW = selrig->def_bandwidth(vfoA.imode);
-		selrig->set_bwA(vfoA.iBW);
+	vfo = selrig->inuse == onB ? &vfoB : &vfoA;
 
 	rigmodes_.clear();
 	opMODE->clear();
@@ -176,7 +165,7 @@ void init_TT550()
 		LOG_ERROR("%s", e.what());
 	}
 	opMODE->activate();
-	opMODE->index(vfoA.imode);
+	opMODE->index(vfo->imode);
 
 	opBW->show();
 	opBW->clear();
@@ -188,7 +177,7 @@ void init_TT550()
 		LOG_ERROR("%s", e.what());
 	}
 	opBW->activate();
-	opBW->index(vfoA.iBW);
+	opBW->index(vfo->iBW);
 
 	spnr_tt550_vfo_adj->value(progStatus.vfo_adj);
 
