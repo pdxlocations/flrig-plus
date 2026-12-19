@@ -2663,15 +2663,13 @@ void TRACED(initStatusConfigDialog)
 			if (progStatus.xcvr_serial_port.compare("NONE") == 0) {
 				LOG_WARN("No comm port ... test mode");
 			} else {
-				fl_alert2("\
-Cannot open %s!\n\n\
-Check serial (COM) port connection\n\
-Open menu Config/Setup/Transceiver\n\
-Press 'Update' button, reselect port\n\n\
-Press 'Init' button.", progStatus.xcvr_serial_port.c_str());
+				// A temporary open failure must not become a saved choice of NONE.
 				LOG_WARN("Cannot open %s", progStatus.xcvr_serial_port.c_str());
-				progStatus.xcvr_serial_port = "NONE";
-				selectCommPort->value(progStatus.xcvr_serial_port.c_str());
+				if (!testmode)
+					fl_alert2(_("Cannot open %s. Your port selection is unchanged.\n\n"
+					            "Reconnect the radio or close other apps using the port, "
+					            "then press Init in Config/Setup/Transceiver or restart flrig+."),
+					          progStatus.xcvr_serial_port.c_str());
 			}
 			box_xcvr_connect->color(FL_BACKGROUND2_COLOR);
 			box_xcvr_connect->redraw();

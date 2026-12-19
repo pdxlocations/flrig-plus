@@ -97,16 +97,17 @@ class Fake891:
         os.close(self.slave)
 
 
-def run(executable, with_rigctl):
+def run(executable, with_rigctl, missing_port=False):
     with tempfile.TemporaryDirectory(prefix='flrig-restart-') as directory:
         profile = pathlib.Path(directory)
         radio = Fake891()
+        port = profile / 'cat' if missing_port else pathlib.Path(radio.path)
         xmlport, netport = free_port(), free_port()
         assert xmlport != netport
         prefs(profile / 'flrig.prefs', {'xcvr_name': 'FT-891'})
         prefs(profile / 'FT-891.prefs', {
             'version': '2.0.0', 'uisize': 0, 'xmlport': xmlport,
-            'xcvr_serial_port': radio.path, 'serial_baudrate': 7,
+            'xcvr_serial_port': str(port), 'serial_baudrate': 7,
             'use_rig_data': 1, 'freq_A_l': 14110000, 'freq_B_l': 14110000,
             # Reproduce an existing stock profile; migration must handle these.
             'restore_frequency': 1, 'restore_mode': 1,
@@ -116,12 +117,18 @@ def run(executable, with_rigctl):
             'enabled': int(with_rigctl), 'address': '127.0.0.1', 'port': netport,
             'executable': shutil.which('rigctld') or 'rigctld'})
         try:
-            for iteration, target in enumerate((7110000, 7125000)):
+            targets = (None, 7110000) if missing_port else (7110000, 7125000)
+            for target in targets:
+                # Simulate plugging the same USB device back in between launches.
+                if missing_port and target is not None:
+                    port.symlink_to(radio.path)
                 initial = dict(radio.freq)
                 start = len(radio.commands)
                 with (profile / 'process.log').open('w') as output:
-                    process = subprocess.Popen([executable, '--config-dir', directory],
-                                               stdout=output, stderr=output)
+                    args = [executable, '--config-dir', directory]
+                    if target is None:
+                        args.append('--test')  # Suppress modal alerts during the failed open.
+                    process = subprocess.Popen(args, stdout=output, stderr=output)
                     try:
                         proxy = xmlrpc.client.ServerProxy(
                             f'http://127.0.0.1:{xmlport}/RPC2', transport=Transport())
@@ -135,6 +142,15 @@ def run(executable, with_rigctl):
                             time.sleep(.1)
                         else:
                             raise AssertionError('Startup did not finish')
+                        if target is None:
+                            proxy.rig.shutdown()
+                            assert process.wait(timeout=15) == 0
+                            assert 'Cannot open ' + str(port) in (profile / 'debug_log.txt').read_text()
+                            # FLTK wraps long values onto '+' continuation lines.
+                            saved = (profile / 'FT-891.prefs').read_text().replace('\n+', '').splitlines()
+                            assert f'xcvr_serial_port:{port}' in saved, 'Lost port after failed open'
+                            assert not radio.commands
+                            continue
                         assert int(proxy.rig.get_vfoA()) == initial['FA']
                         assert radio.freq == initial, 'Startup changed radio tuning'
                         if with_rigctl:
@@ -183,6 +199,9 @@ def run(executable, with_rigctl):
                 if with_rigctl:
                     with socket.socket() as sock:
                         assert sock.connect_ex(('127.0.0.1', netport)) != 0
+            if missing_port:
+                print('FT891_PORT_PASS: saved missing port and reconnected on restart')
+                return
             print(f'FT891_RESTART_PASS rigctl={with_rigctl}: full production startup, '
                   'legacy settings migration, front-panel tuning, normal quit, '
                   'relaunch and zero automatic tuning commands')
@@ -197,6 +216,7 @@ def run(executable, with_rigctl):
 if __name__ == '__main__':
     executable = os.path.abspath(sys.argv[1])
     run(executable, False)
+    run(executable, False, missing_port=True)
     if '--with-rigctl' in sys.argv:
         assert shutil.which('rigctl') and shutil.which('rigctld'), 'Install Hamlib'
         run(executable, True)

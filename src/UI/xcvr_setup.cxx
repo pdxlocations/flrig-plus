@@ -997,8 +997,9 @@ trace(1, "FAILED");
 		if (progStatus.xcvr_serial_port.compare("NONE") == 0) {
 			LOG_WARN("No comm port ... test mode");
 		} else {
-//			progStatus.xcvr_serial_port = "NONE";
-//			selectCommPort->value(progStatus.xcvr_serial_port.c_str());
+			fl_alert(_("Cannot open %s. Your port selection is unchanged.\n\n"
+			           "Reconnect the radio or close other apps using the port, then press Init."),
+			         progStatus.xcvr_serial_port.c_str());
 		}
 	}
 trace(1, "initialize transceiver");
