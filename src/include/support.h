@@ -367,7 +367,8 @@ extern void set_ic7610_index_att(void *);
 extern Fl_Color flrig_def_color(int);
 
 extern void * serial_thread_loop( void * );
-extern bool bypass_serial_thread_loop;
+void pause_serial_worker(bool paused);
+void disable_background_polling(bool disabled);
 extern bool bypass_xmlrcp_thread_loop;
 
 extern char szttyport[];
@@ -408,7 +409,8 @@ extern bool swr_ratio_overrange_value;
 extern bool swr_ratio_overrange_display;
 extern double alcval;
 
-extern std::queue<VFOQUEUE> srvc_reqs;
+void enqueue_radio(const VFOQUEUE &request);
+bool request_split(bool enabled);
 
 extern void trace(int n, ...); // all args of type const char *
 extern void trace1(int n, ...); // all args of type const char *

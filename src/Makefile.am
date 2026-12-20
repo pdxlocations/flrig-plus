@@ -126,6 +126,7 @@ flrig_plus_SOURCES += \
 	UI/rig_meters.cxx \
 	UI/workspace.cxx \
 	include/workspace.h \
+	include/log_sort.h \
 	include/slider_snap.h \
 	include/rig_meters.h \
 	include/swr_calibration.h \

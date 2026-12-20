@@ -411,8 +411,7 @@ int rigbase::waitN(int n, int timeout, const char *sz, int pr)
 
 	if (progStatus.use_tcpip) {
 		send_to_remote(cmd);
-		MilliSleep(progStatus.tcpip_ping_delay);
-		retnbr = read_from_remote(replystr);
+		retnbr = read_from_remote(replystr, n);
 		LOG_DEBUG ("%s: read %d bytes, %s", sz, retnbr,
 			(pr == HEX ? str2hex(replystr.c_str(), replystr.length()): replystr.c_str()));
 		return retnbr;
@@ -473,8 +472,7 @@ int rigbase::wait_char(int ch, int n, int timeout, const char *sz, int pr)
 
 	if (progStatus.use_tcpip) {
 		send_to_remote(cmd);
-		MilliSleep(progStatus.tcpip_ping_delay);
-		retnbr = read_from_remote(replystr);
+		retnbr = read_from_remote(replystr, n, wait_str);
 		LOG_DEBUG ("%s: read %d bytes, %s", sz, retnbr, replystr.c_str());
 		return (int)retnbr;
 	}
@@ -538,8 +536,7 @@ int rigbase::wait_crlf(std::string cmd, std::string sz, int nr, int timeout, int
 
 	if (progStatus.use_tcpip) {
 		send_to_remote(cmd);
-		MilliSleep(progStatus.tcpip_ping_delay);
-		retnbr = read_from_remote(replystr);
+		retnbr = read_from_remote(replystr, nr, crlf);
 		LOG_DEBUG ("%s: read %d bytes, %s", sz.c_str(), retnbr, replystr.c_str());
 		return retnbr;
 	}

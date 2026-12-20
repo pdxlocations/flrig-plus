@@ -47,6 +47,7 @@ class Fake891:
         tty.setraw(self.slave)
         self.path = os.ttyname(self.slave)
         self.freq = {'FA': 14110000, 'FB': 14205000}
+        self.split = 0
         self.commands = []
         self.running = True
         self.thread = threading.Thread(target=self.serve, daemon=True)
@@ -72,7 +73,11 @@ class Fake891:
                     self.freq[cmd[:2]] = int(cmd[2:])
                 elif cmd == 'SV':
                     self.freq['FA'], self.freq['FB'] = self.freq['FB'], self.freq['FA']
-                elif cmd in ('TX', 'FT', 'VS', 'ST'):
+                elif cmd in ('ST0', 'ST1'):
+                    self.split = int(cmd[-1])
+                elif cmd == 'ST':
+                    response = f'ST{self.split};'
+                elif cmd in ('TX', 'FT', 'VS'):
                     response = cmd + '0;'
                 elif cmd == 'MD0':
                     response = 'MD02;'

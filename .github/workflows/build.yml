@@ -23,7 +23,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
-        run: brew install autoconf automake fltk pkg-config
+        run: |
+          brew install autoconf automake fltk libpng jpeg-turbo pkg-config
+          # Bottled fltk-config can omit or hard-code paths for its image libraries.
+          echo "LDFLAGS=-L$(brew --prefix libpng)/lib -L$(brew --prefix jpeg-turbo)/lib ${LDFLAGS:-}" >> "$GITHUB_ENV"
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y autoconf automake g++ libfltk1.3-dev libjpeg-dev libpng-dev libxft-dev libxinerama-dev libudev-dev xvfb
@@ -32,13 +35,15 @@ jobs:
       - name: Calibration and slider checks
         shell: bash
         run: |
-          for test in slider_snap ft891_power ft891_swr swr_calibration; do
+          for test in log_sort slider_snap ft891_power ft891_swr swr_calibration; do
             c++ -std=c++11 -Isrc/include "tests/${test}_test.cxx" -o "build/${test}-test"
             "build/${test}-test"
           done
       - name: Radio restart regression
         if: runner.os == 'Linux'
-        run: xvfb-run -a python3 tests/ft891_restart_test.py build/linux/src/flrig-plus
+        run: |
+          xvfb-run -a python3 tests/ft891_restart_test.py build/linux/src/flrig-plus
+          xvfb-run -a python3 tests/responsiveness_test.py build/linux/src/flrig-plus
       - uses: actions/upload-artifact@v4
         with:
           name: flrig-plus-${{ matrix.target }}

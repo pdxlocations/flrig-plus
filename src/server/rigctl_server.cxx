@@ -25,7 +25,11 @@ bool monitor=false;
 std::string notice;
 void update_status() {
     process.running();
-    if(server_status) { server_status->copy_label(notice.empty()?process.status().c_str():notice.c_str());server_status->redraw(); }
+    if(server_status) {
+        const std::string &message = notice.empty() ? process.status() : notice;
+        if(!server_status->label() || message != server_status->label())
+            server_status->copy_label(message.c_str());
+    }
 }
 void poll(void*) {
     update_status();

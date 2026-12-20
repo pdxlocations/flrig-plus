@@ -64,7 +64,8 @@ static bool tty;
 
 static Fl_Double_Window*	window = (Fl_Double_Window *)0;
 static Fl_Browser*			btext = (Fl_Browser *)0;
-static std::string buffer;
+static std::string estr;
+static bool sync_pending = false;
 
 debug* debug::inst = 0;
 debug::level_e debug::level = debug::ERROR_LEVEL;
@@ -102,7 +103,7 @@ void debug::start(const char* filename)
 	btext = new Fl_Browser(pad,  slider->h()+pad, window->w()-2*pad, window->h()-slider->h()-2*pad, 0);
 	window->resizable(btext);
 
-	buffer.clear();
+	estr.clear();
 
 	window->end();
 }
@@ -121,12 +122,11 @@ void debug::stop(void)
 
 static char fmt[1024];
 static char sztemp[8096];
-static std::string estr = "";
 
 void debug::log(level_e level, const char* func, const char* srcf, int line, const char* format, ...)
 {
-	if (!inst) return;
-	if (level > debug::level) return;
+	guard_lock lock(&debug_mutex);
+	if (!inst || level > debug::level) return;
 
 	snprintf(fmt, sizeof(fmt), "%c: %s: %s\n", *prefix[level], func, format);
 
@@ -135,7 +135,6 @@ void debug::log(level_e level, const char* func, const char* srcf, int line, con
 
 	vsnprintf(sztemp, sizeof(sztemp), fmt, args);
 
-//	guard_lock dlock(&debug_mutex);
 	estr.append(sztemp);
 
 	if (progStatus.debugtrace) trace(1, sztemp);
@@ -144,15 +143,14 @@ void debug::log(level_e level, const char* func, const char* srcf, int line, con
 
 	va_end(args);
 
-	fflush(wfile);
-
-	Fl::awake(sync_text, 0);
+	// The file is line buffered. Batch GUI delivery across radio bursts.
+	if (!sync_pending) sync_pending = Fl::awake(sync_text, 0) == 0;
 }
 
 void debug::slog(level_e level, const char* func, const char* srcf, int line, const char* format, ...)
 {
-	if (!inst) return;
-	if (level > debug::level) return;
+	guard_lock lock(&debug_mutex);
+	if (!inst || level > debug::level) return;
 
 	snprintf(fmt, sizeof(fmt), "%c:%s\n", *prefix[level], format);
 
@@ -161,7 +159,6 @@ void debug::slog(level_e level, const char* func, const char* srcf, int line, co
 
 	vsnprintf(sztemp, sizeof(sztemp), fmt, args);
 
-//	guard_lock dlock(&debug_mutex);
 	estr.append(sztemp);
 
 	if (progStatus.debugtrace) trace(1, sztemp);
@@ -170,9 +167,8 @@ void debug::slog(level_e level, const char* func, const char* srcf, int line, co
 
 	va_end(args);
 
-	fflush(wfile);
-
-    Fl::awake(sync_text, 0);
+	// The file is line buffered. Batch GUI delivery across radio bursts.
+	if (!sync_pending) sync_pending = Fl::awake(sync_text, 0) == 0;
 }
 
 void debug::elog(const char* func, const char* srcf, int line, const char* text)
@@ -183,26 +179,29 @@ void debug::elog(const char* func, const char* srcf, int line, const char* text)
 void debug::show(void)
 {
 	window->show();
+	sync_text(nullptr);
 }
 
 void debug::sync_text(void* arg)
 {
-	if (!window) return;
-	if (!window->visible()) return;
-
-	guard_lock dlock(&debug_mutex);
-	if (inst == 0 || btext == 0) return;
-
-	size_t p0 = 0, p1 = estr.find('\n');
-	std::string insrt;
-	while (p1 != std::string::npos) {
-		insrt = estr.substr(p0, p1-p0);
-		btext->insert(1, insrt.c_str());
-		buffer.append(insrt.append("\n"));
-		p0 = p1 + 1;
-		p1 = estr.find('\n', p0);
+	std::string lines;
+	{
+		guard_lock lock(&debug_mutex);
+		sync_pending = false;
+		if (!window || !btext) return;
+		if (!window->visible()) {
+			// The full event history remains in the log file.
+			if (estr.size() > 256 * 1024) estr.erase(0, estr.size() - 256 * 1024);
+			return;
+		}
+		lines.swap(estr);
 	}
-	estr = "";
+	size_t start = 0;
+	for (size_t end = lines.find('\n'); end != std::string::npos; end = lines.find('\n', start)) {
+		btext->insert(1, lines.substr(start, end - start).c_str());
+		start = end + 1;
+	}
+	while (btext->size() > MAX_LINES) btext->remove(btext->size());
 }
 
 debug::debug(const char* filename)
@@ -247,6 +246,7 @@ static void clear_cb(Fl_Widget* w, void*)
 {
 	if (!btext) return;
 	btext->clear();
-	buffer.clear();
+	guard_lock lock(&debug_mutex);
+	estr.clear();
 }
 

@@ -306,12 +306,47 @@ template<class Slider> static void verify_snap(Slider &slider) {
     slider.handle(FL_MOUSEWHEEL);REQUIRE(slider.value()==97 && check.last==97);
     workspace_set_slider_step(1);
 }
+// A busy port must not block the dial callback. No physical port is opened.
+static void verify_dial_dispatch() {
+    if (selrig != &rig_FT891 || progStatus.use_tcpip || progStatus.xcvr_serial_port != "NONE") return;
+    REQUIRE(!RigSerial->IsOpen());
+    disable_background_polling(true);
+    const auto saved = FreqDispA->value();
+    {
+        guard_lock busy(&mutex_serial);
+        for (int i = 0; i < 100; ++i) {
+            FreqDispA->value(7110000 + i);
+            movFreqA(nullptr, nullptr);
+        }
+        setFreqDispA();
+        REQUIRE(FreqDispA->value() == 7110099);
+    }
+    for (int n = 0; n < 100; ++n) {
+        {
+            guard_lock idle(&mutex_serial);
+            if (vfoA.freq == 7110099) break;
+        }
+        MilliSleep(5);
+    }
+    {
+        guard_lock idle(&mutex_serial);
+        REQUIRE(vfoA.freq == 7110099);
+        // Restore the offline driver's cached dial too, before polling resumes.
+        selrig->set_vfoA(saved);
+        vfoA.freq = saved;
+        FreqDispA->value(saved);
+    }
+    disable_background_polling(false);
+    std::puts("DIAL_DISPATCH_PASS: busy serial lock, queued dial, stale read and final value");
+}
+
 static void verify(void *) {
     if (!workspace_active()) {Fl::repeat_timeout(0.2,verify);return;}
     Fl_Group *previous=Fl_Group::current();Fl_Group::current(NULL);
     {Fl_Wheel_Value_Slider slider(0,0,240,24);verify_snap(slider);}
     {Fl_Wheel_Slider slider(0,0,240,24);verify_snap(slider);}
     Fl_Group::current(previous);
+    verify_dial_dispatch();
     verify_glass_frequency();
     verify_startup_readback();
     workspace_reset();

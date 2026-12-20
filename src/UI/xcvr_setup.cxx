@@ -959,7 +959,7 @@ static void cb_init_ser_port(Fl_Return_Button*, void*) {
 	closeRig();               // local serial comm connection
 
 	{ guard_lock gl_serial(&mutex_serial);
-		bypass_serial_thread_loop = true;
+		pause_serial_worker(true);
 trace(1, "close serial port");
 		RigSerial->ClosePort();
 	}
@@ -1901,6 +1901,9 @@ Fl_Group *createPOLLING(int X, int Y, int W, int H, const char *label)
 	disable_polling = new Fl_Check_Button(X + 280, Y + 230, 18, 18, _("Disable Polling"));
 	disable_polling->tooltip(_("Use for testing ONLY!"));
 	disable_polling->value(0);
+	disable_polling->callback([](Fl_Widget *widget, void *) {
+		disable_background_polling(static_cast<Fl_Check_Button *>(widget)->value());
+	});
 
 	tabPOLLING->end();
 

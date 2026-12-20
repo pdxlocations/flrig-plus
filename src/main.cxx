@@ -552,7 +552,7 @@ int main (int argc, char *argv[])
 	ptw32_init();
 #endif
 
-	bypass_serial_thread_loop = true;
+	pause_serial_worker(true);
 	serial_thread = new pthread_t;
 	if (pthread_create(serial_thread, NULL, serial_thread_loop, NULL)) {
 		perror("pthread_create");
