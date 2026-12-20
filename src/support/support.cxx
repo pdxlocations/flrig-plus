@@ -22,6 +22,13 @@
 #include "compat.h" // Must precede all FL includes
 
 #include <stdlib.h>
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <future>
+#include <mutex>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -88,7 +95,92 @@ XCVR_STATE xcvr_vfoA, xcvr_vfoB;
 
 enum {VOL, MIC, PWR, SQL, IFSH, NOTCH, RFGAIN, NR, NB };
 
-std::queue<VFOQUEUE> srvc_reqs;
+namespace {
+using Clock = std::chrono::steady_clock;
+using Milliseconds = std::chrono::milliseconds;
+
+// The queue mutex is never held during radio I/O or while acquiring mutex_serial.
+enum { DialA = FB2FA + 1, DialB, Volume, Mute, Shift, MicGain, RfGain, Squelch };
+struct Request {
+	VFOQUEUE command;
+	std::shared_ptr<std::promise<bool> > completion;
+	int value;
+
+	Request(const VFOQUEUE &q, std::shared_ptr<std::promise<bool> > done, int v = 0)
+		: command(q), completion(done), value(v) {}
+};
+std::mutex work_mutex;
+std::condition_variable work_ready;
+std::deque<Request> requests;
+std::atomic<bool> paused(true), stopping(false), polling_disabled(false);
+bool notified = false;
+
+bool submit(const Request &request)
+{
+	std::lock_guard<std::mutex> lock(work_mutex);
+	if (paused || stopping) return false;
+	const int kind = request.command.change;
+	// Only adjacent, absolute UI values are interchangeable. A/B, mode,
+	// memory, split and mute operations always remain ordering barriers.
+	if (!requests.empty() && requests.back().command.change == kind &&
+	    (kind == DialA || kind == DialB || kind == Volume ||
+	     kind == MicGain || kind == RfGain || kind == Squelch || kind == Shift))
+		requests.back() = request;
+	else
+		requests.push_back(request);
+	notified = true;
+	work_ready.notify_one();
+	return true;
+}
+
+bool pending_dial(int kind)
+{
+	std::lock_guard<std::mutex> lock(work_mutex);
+	for (const auto &request : requests)
+		if (request.command.change == kind) return true;
+	return false;
+}
+}
+
+void enqueue_radio(const VFOQUEUE &command)
+{
+	submit({command, nullptr});
+}
+
+bool request_split(bool enabled)
+{
+	auto completion = std::make_shared<std::promise<bool> >();
+	auto result = completion->get_future();
+	if (!submit({VFOQUEUE(enabled ? sON : sOFF, XCVR_STATE()), completion})) return false;
+	if (result.wait_for(Milliseconds(500)) == std::future_status::ready) return result.get();
+	// Never replay a timed-out split change after a later switch to RX.
+	std::lock_guard<std::mutex> lock(work_mutex);
+	for (auto it = requests.begin(); it != requests.end(); ++it) {
+		if (it->completion == completion) {
+			requests.erase(it);
+			break;
+		}
+	}
+	return false;
+}
+
+void pause_serial_worker(bool value)
+{
+	std::lock_guard<std::mutex> lock(work_mutex);
+	paused = value;
+	if (value) {
+		for (auto &request : requests)
+			if (request.completion) request.completion->set_value(false);
+		requests.clear();
+	}
+	notified = true;
+	work_ready.notify_one();
+}
+
+void disable_background_polling(bool disabled)
+{
+	polling_disabled = disabled;
+}
 
 // Add alpha-tag to XCVR_STATE;
 struct ATAG_XCVR_STATE {
@@ -153,8 +245,7 @@ enum {NOTCH, SHIFT, INNER, OUTER, LOCK, VOLUME, MIC, POWER, SQUELCH, RFGAIN, NB_
 // only accesses the serial port if it has been successfully opened
 //======================================================================
 
-bool bypass_serial_thread_loop = true;
-bool run_serial_thread = true;
+
 
 bool PTT = false;
 
@@ -318,7 +409,13 @@ void TRACED(update_vfoAorB, void *d)
 	updateUI((void*)0);
 }
 
-void read_vfo()
+static void notify_filter_displays()
+{
+	if (selrig == &rig_tci_sundx || selrig == &rig_tci_sunpro) Fl::awake(updateTCI);
+	else if (selrig == &rig_FLEX1500) Fl::awake(updateFLEX1500);
+}
+
+static void read_frequencies(bool include_inactive)
 {
 	if (xcvr_name == rig_K3.name_) {
 		read_K3_vfo();
@@ -349,7 +446,7 @@ void read_vfo()
 			Fl::awake(setFreqDispA);
 			vfo = &vfoA;
 		}
-		if ( selrig->twovfos() ) {
+		if (include_inactive && selrig->twovfos()) {
 			trace(2, "vfoA active", "get vfo B");
 			freq = selrig->get_vfoB();
 			if (freq != vfoB.freq) {
@@ -365,7 +462,7 @@ void read_vfo()
 			Fl::awake(setFreqDispB);
 			vfo = &vfoB;
 		}
-		if ( selrig->twovfos() ) {
+		if (include_inactive && selrig->twovfos()) {
 			trace(2, "vfoB active", "get vfo A");
 			freq = selrig->get_vfoA();
 			if (freq != vfoA.freq) {
@@ -374,11 +471,15 @@ void read_vfo()
 			}
 		}
 	}
-	Fl::awake(updateTCI);
-	Fl::awake(updateFLEX1500);
+	notify_filter_displays();
 }
 
 void update_ifshift(void *d);
+
+void read_vfo()
+{
+	read_frequencies(true);
+}
 
 void TRACED(updateUI, void *)
 
@@ -460,8 +561,7 @@ void read_mode()
 			Fl::awake(updateBandwidthControl);
 		}
 
-		Fl::awake(updateTCI);
-		Fl::awake(updateFLEX1500);
+		notify_filter_displays();
 
 		if (selrig->twovfos()) {
 			vfoB.imode = selrig->get_modeB();
@@ -483,8 +583,7 @@ void read_mode()
 			vfoB.iBW = vfo->iBW = nu_BW;
 			Fl::awake(updateBandwidthControl);
 		}
-		Fl::awake(updateTCI);
-		Fl::awake(updateFLEX1500);
+		notify_filter_displays();
 
 		if (selrig->twovfos()) {
 			vfoA.imode = selrig->get_modeA();
@@ -587,8 +686,7 @@ void TRACED(read_bandwidth)
 	}
 	s << vfo->iBW;
 	trace(1, s.str().c_str());
-	Fl::awake(updateTCI);
-	Fl::awake(updateFLEX1500);
+	notify_filter_displays();
 }
 
 // read current signal level
@@ -1290,19 +1388,50 @@ void FTdx10_UpdateB(XCVR_STATE * newVfo)
 	selrig->get_bwB();
 }
 
-void serviceQUE()
+static void serviceQUE()
 {
-	guard_lock que_lock(&mutex_srvc_reqs, "serviceQUE");
-	guard_lock serial(&mutex_serial);
-
-	std::queue<VFOQUEUE> pending; // creates an empty queue
-
-	VFOQUEUE nuvals;
-
-	while (!srvc_reqs.empty()) {
+	bool refresh = false;
+	// Limit each batch so polling and other serial clients get a turn.
+	for (int count = 0; count < 16; ++count) {
+		guard_lock serial(&mutex_serial);
+		Request request(VFOQUEUE(vX, XCVR_STATE()), nullptr);
 		{
-			nuvals = srvc_reqs.front();
-			srvc_reqs.pop();
+			std::lock_guard<std::mutex> lock(work_mutex);
+			if (paused || stopping) break;
+			auto next = requests.begin();
+			// Retain deferred requests in FIFO order without spinning on them.
+			while (PTT && next != requests.end()) {
+				const VFOQUEUE &q = next->command;
+				if (q.change == ON || q.change == OFF || q.change >= DialA ||
+				    (q.vfo.iBW == 255 && q.vfo.imode == -1)) break;
+				++next;
+			}
+			if (next == requests.end()) break;
+			request = *next;
+			// Publish a pending dial value before its queue marker goes
+			// away, so a late display callback cannot show the old dial.
+			if (request.command.change == DialA) vfoA.freq = request.command.vfo.freq;
+			if (request.command.change == DialB) vfoB.freq = request.command.vfo.freq;
+			requests.erase(next);
+			if (count == 15 && !requests.empty()) notified = true;
+		}
+		const VFOQUEUE &nuvals = request.command;
+		if (nuvals.change >= DialA) {
+			const int value = request.value;
+			switch (nuvals.change) {
+			case DialA:
+				selrig->set_vfoA(nuvals.vfo.freq);
+				break;
+			case DialB:
+				selrig->set_vfoB(nuvals.vfo.freq);
+				break;
+			case Volume: case Mute: selrig->set_volume_control(value); break;
+			case Shift: selrig->set_if_shift(value); break;
+			case MicGain: selrig->set_mic_gain(value); break;
+			case RfGain: selrig->set_rf_gain(value); break;
+			case Squelch: selrig->set_squelch(value); break;
+			}
+			continue;
 		}
 
 		if (nuvals.change == ON || nuvals.change == OFF) { // PTT processing
@@ -1329,14 +1458,7 @@ void serviceQUE()
 			continue;
 		}
 
-		if (PTT) {
-			if ((nuvals.vfo.iBW != 255) ||
-				 (nuvals.vfo.imode != -1)) {
-				pending.push(nuvals);
-				continue; // while (!srvc_reqs.empty())
-			}
-		}
-
+		if (nuvals.change != sON && nuvals.change != sOFF) refresh = true;
 		switch (nuvals.change) {
 			case vX:
 				if (selrig->inuse == onB)
@@ -1388,16 +1510,19 @@ void serviceQUE()
 				rig_trace(2, "case sB ", printXCVR_STATE(vfoB).c_str());
 				if (selrig->can_split() || selrig->has_split_AB) {
 					selrig->set_split(on);
-					selrig->get_split();
-					progStatus.split = on;
+					const int actual = selrig->get_split();
+					progStatus.split = selrig->has_split ? actual : on;
 					Fl::awake(update_split, (void *)0);
 					if (selrig->ICOMmainsub) {
 						selrig->selectA();
 						vfo = &vfoA;
 					}
 				}
-			}
+				if (request.completion)
+					request.completion->set_value((selrig->can_split() || selrig->has_split_AB) &&
+					                              progStatus.split == on);
 				break;
+			}
 			case SWAP:
 				trace(1, "execute swapab()");
 				rig_trace(1, "execute swapab()");
@@ -1426,17 +1551,7 @@ void serviceQUE()
 		}
 	}
 
-	{
-		while (!srvc_reqs.empty()) {
-			pending.push(srvc_reqs.front());
-			srvc_reqs.pop();
-		}
-		while (!pending.empty()) {
-			srvc_reqs.push(pending.front());
-			pending.pop();
-		}
-	}
-	Fl::awake(updateUI);
+	if (refresh && !paused) Fl::awake(updateUI);
 }
 
 void find_bandwidth(XCVR_STATE &nuvals)
@@ -1471,7 +1586,7 @@ void find_bandwidth(XCVR_STATE &nuvals)
 
 void serviceA(XCVR_STATE nuvals)
 {
-	bool A_changed;
+	bool A_changed = false;
 	if (nuvals.freq == 0) nuvals.freq = vfoA.freq;
 	if (nuvals.imode == -1) nuvals.imode = vfoA.imode;
 	if (nuvals.iBW == 255) nuvals.iBW = vfoA.iBW;
@@ -1533,10 +1648,12 @@ void serviceA(XCVR_STATE nuvals)
 
 	trace(2, "service VFO A", printXCVR_STATE(nuvals).c_str());
 
-	if ((nuvals.imode != -1) ) {//&& (vfoA.imode != nuvals.imode)) {
+	// A bandwidth-only edit must not replay the FT-891 mode and dial.
+	if (nuvals.imode != -1 && (selrig != &rig_FT891 || vfoA.imode != nuvals.imode)) {
 		if (selrig->name_ == rig_FT891.name_) {
 			// Mode change on ft891 can change frequency, so set all values
 			yaesu891UpdateA(&nuvals);
+			A_changed = vfoA.freq != nuvals.freq;
 			vfoA = nuvals;
 			set_bandwidth_control();
 		} else {
@@ -1568,7 +1685,7 @@ void serviceA(XCVR_STATE nuvals)
 
 void serviceB(XCVR_STATE nuvals)
 {
-	bool B_changed;
+	bool B_changed = false;
 	if (nuvals.freq == 0) nuvals.freq = vfoB.freq;
 	if (nuvals.imode == -1) nuvals.imode = vfoB.imode;
 	if (nuvals.iBW == 255) nuvals.iBW = vfoB.iBW;
@@ -1657,8 +1774,11 @@ void serviceB(XCVR_STATE nuvals)
 
 void serial_failed(void *)
 {
-	bypass_serial_thread_loop = true;
-	RigSerial->ClosePort();
+	{
+		guard_lock lock(&mutex_serial);
+		if (!paused || RigSerial->failed() < MAX_FAILURES) return;
+		RigSerial->ClosePort();
+	}
 
 	box_xcvr_connect->color(FL_BACKGROUND2_COLOR);
 	box_xcvr_connect->redraw();
@@ -1692,7 +1812,7 @@ POLL_PAIR RX_poll_group_2[] = {
 };
 
 POLL_PAIR RX_poll_group_3[] = {
-	{&progStatus.poll_mode, read_voltmeter, "voltage"},
+	{&progStatus.display_voltmeter, read_voltmeter, "voltage"},
 	{&progStatus.poll_tuner, read_tuner, "tuner"},
 	{&progStatus.poll_volume, read_volume, "volume"},
 	{&progStatus.poll_auto_notch, read_auto_notch, "auto notch"},
@@ -1719,7 +1839,7 @@ POLL_PAIR TX_poll_pairs[] = {
 	{&progStatus.poll_swr, read_swr, "swr"},
 	{&progStatus.poll_alc, read_alc, "alc"},
 	{&progStatus.poll_alc, read_idd, "idd"},
-	{&progStatus.poll_mode, read_voltmeter, "voltage"},
+	{&progStatus.display_voltmeter, read_voltmeter, "voltage"},
 	{&progStatus.poll_split, read_split, "split"},
 	{NULL, NULL, ""}
 };
@@ -1756,114 +1876,135 @@ void read_menus()
 	menu1 = menu2 = 1;
 }
 
+// Never hold the serial port across an entire polling pass. A command
+// arriving mid-pass can run after the current transaction.
+static void poll_radio(void (*read_value)())
+{
+	{
+		std::lock_guard<std::mutex> lock(work_mutex);
+		if (notified) return;
+	}
+	guard_lock serial(&mutex_serial);
+	if (!paused && !stopping && !polling_disabled) read_value();
+}
+
+template<size_t N>
+static void poll_next(POLL_PAIR (&group)[N], size_t &cursor)
+{
+	for (size_t i = 0; i < N - 1; ++i) {
+		const POLL_PAIR &item = group[cursor];
+		cursor = (cursor + 1) % (N - 1);
+		if (!*item.poll) continue;
+		if ((item.pollfunc == read_idd && !selrig->has_idd_control) ||
+		    (item.pollfunc == read_voltmeter && !selrig->has_voltmeter) ||
+		    (item.pollfunc == read_alc && !selrig->has_alc_control) ||
+		    (item.pollfunc == read_power_out && !selrig->has_power_out) ||
+		    (item.pollfunc == read_swr && !selrig->has_swr_control) ||
+		    (item.pollfunc == read_smeter && !selrig->has_smeter)) continue;
+		poll_radio(item.pollfunc);
+		return;
+	}
+}
+
 void * serial_thread_loop(void *d)
 {
-	POLL_PAIR *rx_poll_group_1 = &RX_poll_group_1[0];
-	POLL_PAIR *rx_poll_group_2 = &RX_poll_group_2[0];
-	POLL_PAIR *rx_poll_group_3 = &RX_poll_group_3[0];
-	POLL_PAIR *tx_polling = &TX_poll_pairs[0];
+	size_t primary = 0, mode = 0, controls = 0, transmit = 0;
+	bool read_mode_next = true;
+	Clock::time_point tuning_until{};
 	bool isRX = false;
+	auto next_poll = Clock::now() + Milliseconds(progStatus.serloop_timing);
 
 	for(;;) {
 
-		MilliSleep(progStatus.serloop_timing);
-
-		if (!run_serial_thread) {
-			break;
+		{
+			std::unique_lock<std::mutex> lock(work_mutex);
+			if (paused) {
+				work_ready.wait(lock, [] { return !paused || stopping; });
+				next_poll = Clock::now() + Milliseconds(progStatus.serloop_timing);
+			} else
+				work_ready.wait_until(lock, next_poll, [] { return notified || stopping; });
+			if (stopping) break;
+			notified = false;
+		}
+		const bool due = Clock::now() >= next_poll;
+		if (paused) continue;
+		{
+			guard_lock serial(&mutex_serial);
+			if (RigSerial->failed() >= MAX_FAILURES) {
+				pause_serial_worker(true);
+				Fl::awake(serial_failed);
+				continue;
+			}
 		}
 
-		if (bypass_serial_thread_loop || disable_polling->value()) {
-			goto serial_bypass_loop;
-		}
+		serviceQUE();
+		if (!due) continue;
+		next_poll = Clock::now() + Milliseconds(progStatus.serloop_timing);
+		if (paused || polling_disabled) continue;
 
-		if (RigSerial->failed() >= MAX_FAILURES) {
-			Fl::awake(serial_failed);
-		}
-
-//send any freq/mode/bw changes in the queu
-		if (!srvc_reqs.empty()) {
-			serviceQUE();
-		}
-
-		if (progStatus.poll_ptt) {
-			guard_lock lk(&mutex_serial);
-			check_ptt();
-		}
-
-		if (PTT ||
-			cwio_process == SEND ||
-			cwio_process == CALIBRATE ||
-			cwio_process == KEYDOWN ) {
-			if (isRX) {
-				isRX = false;
+		const auto pass_start = Clock::now();
+		if (progStatus.poll_ptt) poll_radio(check_ptt);
+		const bool rx = !PTT && cwio_process != SEND && cwio_process != CALIBRATE &&
+		                cwio_process != KEYDOWN;
+		if (rx != isRX) {
+			isRX = rx;
+			Fl::awake(update_UI_PTT);
+			if (rx) Fl::awake(zeroXmtMeters, 0);
+			else {
 				smtrval = 0;
-				Fl::awake(update_UI_PTT);
 				Fl::awake(updateSmeter);
 			}
-
-			if (progStatus.poll_frequency) {
-				guard_lock lk(&mutex_serial);
-				read_vfo();
-			}
-
-			if ( tx_polling->poll != NULL && *(tx_polling->poll) ) {
-				guard_lock lk(&mutex_serial);
-				(tx_polling->pollfunc)();
-			}
-			if ((++tx_polling)->poll == NULL)
-				tx_polling = &TX_poll_pairs[0];
-
-		} else {
-
-			if (!isRX) {
-				isRX = true;
-				Fl::awake(update_UI_PTT);
-				Fl::awake(zeroXmtMeters, 0);
-			}
-
-			while ( rx_poll_group_1->poll != NULL ) {
-				if ( *(rx_poll_group_1->poll) ) {
-					guard_lock lk(&mutex_serial);
-					(rx_poll_group_1->pollfunc)();
-					++rx_poll_group_1;
-					break;
-				}
-				++rx_poll_group_1;
-			}
-			if ((rx_poll_group_1)->poll == NULL)
-				rx_poll_group_1 = &RX_poll_group_1[0];
-
-			while ( rx_poll_group_2->poll != NULL ) {
-				if ( *(rx_poll_group_2->poll) ) {
-					guard_lock lk(&mutex_serial);
-					(rx_poll_group_2->pollfunc)();
-					++rx_poll_group_2;
-					break;
-				}
-				++rx_poll_group_2;
-			}
-			if ((rx_poll_group_2)->poll == NULL)
-				rx_poll_group_2 = &RX_poll_group_2[0];
-
-			while ( rx_poll_group_3->poll != NULL ) {
-				if ( *(rx_poll_group_3->poll) ) {
-					guard_lock lk(&mutex_serial);
-					(rx_poll_group_3->pollfunc)();
-					++rx_poll_group_3;
-					break;
-				}
-				++rx_poll_group_3;
-			}
-			if ((rx_poll_group_3)->poll == NULL)
-				rx_poll_group_3 = &RX_poll_group_3[0];
-
-			if (menu1 < 9  && selrig->name_ == rig_QCXP.name_) {
-				guard_lock lk(&mutex_serial);
-				read_menu();
-			}
-
 		}
-serial_bypass_loop: ;
+
+		const int interval = progStatus.serloop_timing;
+		const bool local_891 = selrig == &rig_FT891 && !progStatus.use_tcpip;
+		const bool fast_dial = local_891 && interval >= 100 && interval <= 500 &&
+		                       !RigSerial->failed();
+		if (!rx) {
+			if (progStatus.poll_frequency) poll_radio(read_vfo);
+			poll_next(TX_poll_pairs, transmit);
+		} else {
+			if (fast_dial) {
+				// Read both primary indicators each pass.
+				if (progStatus.poll_frequency) {
+					guard_lock serial(&mutex_serial);
+					if (!paused && !stopping) {
+						const auto before = vfo->freq;
+						// Alternate the extra inactive read with the more
+						// expensive mode/sideband/bandwidth group.
+						read_frequencies(!read_mode_next);
+						if (vfo->freq != before) tuning_until = Clock::now() + Milliseconds(750);
+					}
+				}
+				if (progStatus.poll_smeter) poll_radio(read_smeter);
+			} else {
+				poll_next(RX_poll_group_1, primary);
+			}
+			if (local_891) {
+				// The mode query already reads bandwidth.
+				if (read_mode_next) {
+					if (progStatus.poll_mode) poll_radio(read_mode);
+					else if (progStatus.poll_bandwidth) poll_radio(read_bandwidth);
+				}
+				read_mode_next = !read_mode_next;
+			} else {
+				poll_next(RX_poll_group_2, mode);
+			}
+			poll_next(RX_poll_group_3, controls);
+			if (menu1 < 9 && selrig == &rig_QCXP) poll_radio(read_menu);
+		}
+
+		// Briefly follow front-panel tuning, then return to idle cadence.
+		const auto now = Clock::now();
+		const bool tuning = rx && fast_dial && now < tuning_until;
+		int delay = tuning ? 100 : interval;
+		// Keep a slow device from spending most of its time on background
+		// reads. Incoming commands still interrupt this wait immediately.
+		if (rx && local_891 && now - pass_start > Milliseconds(100)) {
+			const auto elapsed = std::chrono::duration_cast<Milliseconds>(now - pass_start);
+			delay = std::max(interval, std::min(1000, int(elapsed.count())));
+		}
+		next_poll = now + Milliseconds(delay);
 	}
 	return NULL;
 
@@ -1874,19 +2015,21 @@ serial_bypass_loop: ;
 void setBW()
 {
 	XCVR_STATE fm = *vfo;
+	if (selrig == &rig_FT891) fm.freq = 0; // resolve the latest tuning in serviceA/B
 	fm.src = UI;
 	fm.iBW = opBW->index();
-	guard_lock que_lock( &mutex_srvc_reqs, "setBW" );
-	srvc_reqs.push( VFOQUEUE((selrig->inuse == onB ? vB : vA), fm));
+
+	enqueue_radio(VFOQUEUE((selrig->inuse == onB ? vB : vA), fm));
 }
 
 void setDSP()
 {
 	XCVR_STATE fm = *vfo;
+	if (selrig == &rig_FT891) fm.freq = 0; // resolve the latest tuning in serviceA/B
 	fm.src = UI;
 	fm.iBW = ((opDSP_hi->index() << 8) | 0x8000) | (opDSP_lo->index() & 0xFF) ;
-	guard_lock que_lock( & mutex_srvc_reqs, "setDSP" );
-	srvc_reqs.push ( VFOQUEUE((selrig->inuse == onB ? vB : vA), fm));
+
+	enqueue_radio(VFOQUEUE((selrig->inuse == onB ? vB : vA), fm));
 }
 
 void selectDSP()
@@ -2222,6 +2365,7 @@ void TRACED ( updateBandwidthControl, void *d )
 void setMode()
 {
 	XCVR_STATE fm = *vfo;
+	if (selrig == &rig_FT891) fm.freq = 0; // resolve the latest tuning in serviceA/B
 	fm.imode = opMODE->index();
 	fm.iBW = selrig->def_bandwidth(fm.imode);
 	fm.src = UI;
@@ -2230,20 +2374,12 @@ void setMode()
 		if (selrig->inuse == onB) fm.filter = selrig->get_FILT(fm.imode);
 	}
 
-	guard_lock que_lock( &mutex_srvc_reqs, "setMode" );
-	srvc_reqs.push(VFOQUEUE( (selrig->inuse == onB ? vB : vA), fm));
+	enqueue_radio(VFOQUEUE( (selrig->inuse == onB ? vB : vA), fm));
 }
 
 void sortList() {
-	if (!numinlist) return;
-	ATAG_XCVR_STATE temp;
-	for (int i = 0; i < numinlist - 1; i++)
-		for (int j = i + 1; j < numinlist; j++)
-			if (oplist[i].freq > oplist[j].freq) {
-					temp = oplist[i];
-					oplist[i] = oplist[j];
-					oplist[j] = temp;
-			}
+	std::stable_sort(oplist, oplist + numinlist,
+		[](const ATAG_XCVR_STATE &a, const ATAG_XCVR_STATE &b) { return a.freq < b.freq; });
 }
 
 void clearList() {
@@ -2396,7 +2532,21 @@ void buildlist() {
 
 // flrig front panel changed
 
+// FT-891 absolute setters operate on CAT bytes only. Other drivers may
+// access FLTK widgets or temporarily change the active VFO.
+static bool queue_control(int kind, int value)
+{
+	if (selrig != &rig_FT891 || progStatus.use_tcpip) return false;
+	return submit({VFOQUEUE(kind, XCVR_STATE()), nullptr, value});
+}
+
 void movFreqA(Fl_Widget *, void *) {
+	if (selrig == &rig_FT891 && !progStatus.use_tcpip &&
+	    (selrig->can_change_alt_vfo || selrig->inuse == onA)) {
+		XCVR_STATE state;
+		state.freq = FreqDispA->value();
+		if (submit({VFOQUEUE(DialA, state), nullptr})) return;
+	}
 	guard_lock serial(&mutex_serial);
 
 	if (!selrig->can_change_alt_vfo  && selrig->inuse == onB) {
@@ -2411,6 +2561,12 @@ void movFreqA(Fl_Widget *, void *) {
 }
 
 void movFreqB(Fl_Widget *, void *) {
+	if (selrig == &rig_FT891 && !progStatus.use_tcpip &&
+	    (selrig->can_change_alt_vfo || selrig->inuse == onB)) {
+		XCVR_STATE state;
+		state.freq = FreqDispB->value();
+		if (submit({VFOQUEUE(DialB, state), nullptr})) return;
+	}
 	guard_lock serial(&mutex_serial);
 	if (!selrig->can_change_alt_vfo  && selrig->inuse == onA) {
 		selrig->selectB();
@@ -2523,30 +2679,27 @@ void execute_swapAB()
 
 void cbAswapB()
 {
-	guard_lock lock(&mutex_srvc_reqs, "cbAswapB");
 	if ((Fl::event_state() & FL_SHIFT) == FL_SHIFT) {
 		VFOQUEUE xcvr;
 		xcvr.change = FA2FB;
 		trace(1, "cb VfoA freq -> VfoB freq");
-		srvc_reqs.push(xcvr);
+		enqueue_radio(xcvr);
 	} else if ((Fl::event_state() & FL_CTRL) == FL_CTRL) {
 		VFOQUEUE xcvr;
 		xcvr.change = FB2FA;
 		trace(1, "cb VfoB freq -> VfoA freq");
-		srvc_reqs.push(xcvr);
+		enqueue_radio(xcvr);
 	} else {
 		if (Fl::event_button() == FL_RIGHT_MOUSE) {
 			VFOQUEUE xcvr;
 			xcvr.change = A2B;
 			trace(1, "cb Active->Inactive vfo");
-			srvc_reqs.push(xcvr);
+			enqueue_radio(xcvr);
 		} else {
-			guard_lock lock2(&mutex_serial, "cbAswsapB");
-//			execute_swapAB();
 			VFOQUEUE xcvr;
 			xcvr.change = SWAP;
 			trace(1, "cb SWAP");
-			srvc_reqs.push(xcvr);
+			enqueue_radio(xcvr);
 		}
 	}
 }
@@ -2632,8 +2785,8 @@ void highlight_vfo(void *d)
 	Fl_Color norm_fg = fl_rgb_color(progStatus.fg_red, progStatus.fg_green, progStatus.fg_blue);
 	Fl_Color norm_bg = fl_rgb_color(progStatus.bg_red, progStatus.bg_green, progStatus.bg_blue);
 	Fl_Color dim_bg = fl_color_average( norm_bg, FL_BLACK, 0.75);
-	FreqDispA->value(vfoA.freq);
-	FreqDispB->value(vfoB.freq);
+	if (!pending_dial(DialA)) FreqDispA->value(vfoA.freq);
+	if (!pending_dial(DialB)) FreqDispB->value(vfoB.freq);
 	if (selrig->inuse == onB) {
 		FreqDispA->SetCOLORS( norm_fg, dim_bg );
 		FreqDispB->SetCOLORS( norm_fg, norm_bg );
@@ -2673,20 +2826,18 @@ void cb_set_split(int val)
 	if (val) xcvr_split.change = sON;
 	else       xcvr_split.change = sOFF;
 	trace(1, (val ? "cb_set_split(ON)" : "cb_set_split(OFF)"));
-	srvc_reqs.push(xcvr_split);
+	enqueue_radio(xcvr_split);
 }
 
 void cb_selectA()
 {
-	guard_lock que_lock( &mutex_srvc_reqs, "cb_selectA");
-	srvc_reqs.push (VFOQUEUE(sA, vfoA));
+	enqueue_radio(VFOQUEUE(sA, vfoA));
 	return;
 }
 
 void cb_selectB()
 {
-	guard_lock que_lock( &mutex_srvc_reqs, "cb_selectB");
-	srvc_reqs.push (VFOQUEUE(sB, vfoB));
+	enqueue_radio(VFOQUEUE(sB, vfoB));
 	return;
 }
 
@@ -2710,12 +2861,12 @@ void selectFreq() {
 	fm.src   = UI;
 	if (selrig->inuse == onA) {
 		FreqDispA->value(fm.freq);
-		guard_lock que_lock(&mutex_srvc_reqs, "selectFreq on A");
-		srvc_reqs.push(VFOQUEUE(vA, fm));
+
+		enqueue_radio(VFOQUEUE(vA, fm));
 	} else {
 		FreqDispB->value(fm.freq);
-		guard_lock que_lock(&mutex_srvc_reqs, "selectFreq on B");
-		srvc_reqs.push(VFOQUEUE(vB, fm));
+
+		enqueue_radio(VFOQUEUE(vB, fm));
 	}
 }
 
@@ -3010,7 +3161,7 @@ void setIFshift()
 		set = spnrIFSHIFT->value();
 	}
 	progStatus.shift_val = set;
-
+	if (queue_control(Shift, set)) return;
 
 	guard_lock lock(&mutex_serial);
 	if (xcvr_name == rig_TS990.name_) {
@@ -3024,7 +3175,6 @@ void setIFshift()
 
 void cbIFsh()
 {
-	guard_lock serial_lock(&mutex_serial);
 	trace(1, "setIFsh()");
 
 	int btn, set, cnt = 0;
@@ -3037,6 +3187,8 @@ void cbIFsh()
 	}
 	if (btn == 0) set = 0;
 
+	if (queue_control(Shift, set)) return;
+	guard_lock serial_lock(&mutex_serial);
 	selrig->set_if_shift(set);
 	MilliSleep(50);
 	int val, on;
@@ -3188,6 +3340,7 @@ void setVolume() // UI call
 
 	if (btnVol->value() == 0) return;
 
+	if (queue_control(Volume, progStatus.volume)) return;
 	guard_lock serial_lock(&mutex_serial);
 	selrig->set_volume_control(progStatus.volume);
 }
@@ -3201,7 +3354,6 @@ void setVolumeControl(void* d) // called by xml_server
 
 void cbMute()
 {
-	guard_lock serial_lock(&mutex_serial);
 	trace(1, "cbMute()");
 
 	int set = 0, get, cnt = 0;
@@ -3218,6 +3370,11 @@ void cbMute()
 			set = sldrVOLUME->value();
 		}
 	}
+	if (queue_control(Mute, set)) {
+		progStatus.volume = set;
+		return;
+	}
+	guard_lock serial_lock(&mutex_serial);
 	selrig->set_volume_control(set);
 	MilliSleep(50);
 	get = selrig->get_volume_control();
@@ -3249,6 +3406,7 @@ void setMicGain()
 
 	progStatus.mic_gain = set;
 
+	if (queue_control(MicGain, set)) return;
 	guard_lock lock(&mutex_serial);
 	selrig->set_mic_gain(set);
 }
@@ -3506,6 +3664,7 @@ void setSQUELCH()
 	if (spnrSQUELCH) set = spnrSQUELCH->value();
 
 	progStatus.squelch = set;
+	if (queue_control(Squelch, set)) return;
 	guard_lock lock(&mutex_serial);
 	selrig->set_squelch(set);
 }
@@ -3610,6 +3769,7 @@ void setRFGAIN()
 
 	progStatus.rfgain = set;
 
+	if (queue_control(RfGain, set)) return;
 	guard_lock lock(&mutex_serial);
 	selrig->set_rf_gain(set);
 }
@@ -3741,12 +3901,14 @@ void zeroXmtMeters(void *d)
 
 void setFreqDispA(void *d)
 {
+	if (pending_dial(DialA)) return;
 	FreqDispA->value(vfoA.freq);
 	FreqDispA->redraw();
 }
 
 void setFreqDispB(void *d)
 {
+	if (pending_dial(DialB)) return;
 	FreqDispB->value(vfoB.freq);
 	FreqDispB->redraw();
 }
@@ -3919,7 +4081,9 @@ void TRACED(close_UI)
 	{
 		guard_lock serial_lock(&mutex_serial);
 		trace(1, "close_UI()");
-		run_serial_thread = false;
+		std::lock_guard<std::mutex> lock(work_mutex);
+		stopping = true;
+		work_ready.notify_one();
 	}
 	pthread_join(*serial_thread, NULL);
 
@@ -3955,6 +4119,10 @@ void TRACED(close_UI)
 }
 
 void TRACED(closeRig)
+	// Let the current serial transaction finish, then discard remaining
+	// work before a different device can be opened.
+	pause_serial_worker(true);
+	{ guard_lock barrier(&mutex_serial); }
 
 	trace(1, "closeRig()");
 	if (selrig->io_class == TCI) {

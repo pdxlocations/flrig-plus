@@ -33,12 +33,10 @@
 #include "threads.h"
 #include "socket.h"
 
-extern Socket *tcpip;
-extern Address *remote_addr;
-
 void connect_to_remote();
 void disconnect_from_remote();
 void send_to_remote(std::string cmd_string);
-int  read_from_remote(std::string &str);
+int  read_from_remote(std::string &str, int expected = 0,
+                      const std::string &terminator = std::string());
 
 #endif

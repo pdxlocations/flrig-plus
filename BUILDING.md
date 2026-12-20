@@ -89,7 +89,7 @@ run an isolated profile; avoid opening a radio's serial port from two apps.
 Calibration/slider tests can run without a desktop or radio:
 
 ```sh
-for test in slider_snap ft891_power ft891_swr swr_calibration; do
+for test in log_sort slider_snap ft891_power ft891_swr swr_calibration; do
   c++ -std=c++11 -Isrc/include "tests/${test}_test.cxx" -o "/tmp/${test}-test"
   "/tmp/${test}-test"
 done
@@ -108,4 +108,7 @@ python3 tests/ft891_restart_test.py /path/to/build/src/flrig-plus --with-rigctl
 
 Omit `--with-rigctl` when Hamlib is not installed. No physical radio is opened.
 
-Linux CI runs the restart regression under Xvfb.
+Run `python3 tests/responsiveness_test.py /path/to/build/src/flrig-plus` to check
+command dispatch and shutdown with a three-second poll interval over both a
+virtual serial port and fragmented TCP replies. Linux CI runs both regressions
+under Xvfb.

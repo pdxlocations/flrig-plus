@@ -28,6 +28,9 @@
 
 #include <stdlib.h>
 #include <unistd.h>
+#include <chrono>
+#include <memory>
+#include <mutex>
 #include <iostream>
 #include <fstream>
 #include <cstring>
@@ -68,202 +71,129 @@
 #  include <arpa/inet.h>
 #endif
 
-Socket *tcpip = (Socket *)0;
-Address *remote_addr = (Address *)0;
+namespace {
+using Clock = std::chrono::steady_clock;
+std::mutex connection_mutex;
+std::unique_ptr<Socket> connection;
+Clock::time_point retry_at;
+int drops = 0;
 
-static bool exit_socket_loop = false;
-
-static std::string rxbuffer;
-pthread_t *rcv_socket_thread = 0;
-pthread_mutex_t mutex_rcv_socket = PTHREAD_MUTEX_INITIALIZER;
-
-void *rcv_socket_loop(void *)
+void display_status(void *data)
 {
-	for (;;) {
-		MilliSleep(500);//5);
-		{
-			guard_lock socket_lock(&mutex_rcv_socket);
-			if (exit_socket_loop) break;
-			if (tcpip && tcpip->fd() != -1) { 
-				try {
-					tcpip->recv(rxbuffer);
-					box_tcpip_connect->color(FL_GREEN);
-					box_tcpip_connect->redraw();
-					box_xcvr_connect->color(FL_GREEN);
-					box_xcvr_connect->redraw();
-					tcpip_menu_box->color(FL_GREEN);
-					tcpip_menu_box->redraw();
-				} catch (const SocketException& e) {
-					LOG_ERROR("Error %d, %s", e.error(), e.what());
-					box_tcpip_connect->color(FL_YELLOW);
-					box_tcpip_connect->redraw();
-					box_xcvr_connect->color(FL_YELLOW);
-					box_xcvr_connect->redraw();
-					tcpip_menu_box->color(FL_YELLOW);
-					tcpip_menu_box->redraw();
-				}
-			}
-		} // end guard_lock
+	const Fl_Color color = *static_cast<Fl_Color *>(data);
+	if (color == FL_GREEN) tcpip_box->show();
+	box_tcpip_connect->color(color);
+	box_tcpip_connect->redraw();
+	box_xcvr_connect->color(color);
+	box_xcvr_connect->redraw();
+	tcpip_menu_box->color(color);
+	tcpip_menu_box->redraw();
+}
+
+void status_changed(Fl_Color color)
+{
+	static Fl_Color connected = FL_GREEN, idle = FL_LIGHT1, failed = FL_YELLOW;
+	static Fl_Color last = FL_LIGHT1;
+	if (last == color) return;
+	last = color;
+	Fl::awake(display_status, color == FL_GREEN ? &connected : color == FL_YELLOW ? &failed : &idle);
+}
+
+void open_connection()
+{
+	if (connection) return;
+	Address address(progStatus.tcpip_addr.c_str(), progStatus.tcpip_port.c_str());
+	std::unique_ptr<Socket> socket(new Socket(address));
+	socket->connect();
+	socket->set_nonblocking(true);
+	socket->set_timeout(0.001);
+	connection = std::move(socket);
+	drops = 0;
+	retry_at = Clock::time_point();
+	status_changed(FL_GREEN);
+}
+
+void record_error(const SocketException &e)
+{
+	LOG_ERROR("Remote CAT error %d, %s", e.error(), e.what());
+	status_changed(FL_YELLOW);
+	if (!connection || ++drops >= progStatus.tcpip_drops_allowed) {
+		connection.reset();
+		retry_at = Clock::now() + std::chrono::seconds(progStatus.tcpip_reconnect_after);
 	}
-	exit_socket_loop = false;
-	return NULL;
+}
 }
 
 void connect_to_remote()
 {
+	std::lock_guard<std::mutex> lock(connection_mutex);
 	try {
-		if (remote_addr) delete remote_addr;
-
-		remote_addr = new Address(progStatus.tcpip_addr.c_str(), progStatus.tcpip_port.c_str());
-		LOG_QUIET("Created new remote_addr @ %p", remote_addr);
-
-		if (!tcpip) {
-			guard_lock socket_lock(&mutex_rcv_socket);
-			tcpip = new Socket(*remote_addr);
-			LOG_QUIET("Created new socket @ %p", tcpip);
-
-			tcpip->set_timeout(0.001);
-			tcpip->connect();
-			tcpip->set_nonblocking(true);
-			LOG_QUIET("Connected to %d", tcpip->fd());
-			tcpip_box->show();
-			box_tcpip_connect->color(FL_GREEN);
-			box_tcpip_connect->redraw();
-			box_xcvr_connect->color(FL_GREEN);
-			box_xcvr_connect->redraw();
-			tcpip_menu_box->color(FL_GREEN);
-			tcpip_menu_box->redraw();
-		}
-		if (tcpip->fd() == -1) {
-
-			try {
-				tcpip->connect(*remote_addr);
-				tcpip->set_nonblocking(true);
-				LOG_QUIET("Connected to %d", tcpip->fd());
-
-				tcpip_box->show();
-				box_tcpip_connect->color(FL_GREEN);
-				box_tcpip_connect->redraw();
-				box_xcvr_connect->color(FL_GREEN);
-				box_xcvr_connect->redraw();
-				tcpip_menu_box->color(FL_GREEN);
-				tcpip_menu_box->redraw();
-			} catch (const SocketException & e) {
-				LOG_ERROR("Error: %d, %s", e.error(), e.what());
-
-				delete remote_addr;
-				remote_addr = 0;
-				delete tcpip;
-				tcpip = 0;
-				box_tcpip_connect->color(FL_LIGHT1);
-				box_tcpip_connect->redraw();
-				box_xcvr_connect->color(FL_LIGHT1);
-				box_xcvr_connect->redraw();
-				tcpip_menu_box->color(FL_LIGHT1);
-				tcpip_menu_box->redraw();
-				throw e;
-			}
-		}
-		if (!rcv_socket_thread) {
-			rcv_socket_thread = new pthread_t;
-			if (pthread_create(rcv_socket_thread, NULL, rcv_socket_loop, NULL)) {
-				perror("pthread_create");
-				exit(EXIT_FAILURE);
-			}
-			LOG_QUIET("%s", "Socket receive thread started");
-		}
+		open_connection();
+	} catch (const SocketException &e) {
+		record_error(e);
+		throw;
 	}
-	catch (const SocketException& e) {
-		LOG_ERROR("Error: %d, %s", e.error(), e.what());
-
-		delete remote_addr;
-		remote_addr = 0;
-		LOG_ERROR("Deleted remote address");
-
-		delete tcpip;
-		tcpip = 0;
-		LOG_ERROR("Deleted tcpip socket");
-
-		throw e;
-	}
-	return;
 }
 
 void disconnect_from_remote()
 {
-	if (!tcpip || tcpip->fd() == -1) return;
-
-	tcpip->close();
-	delete tcpip;
-	tcpip = 0;
-	LOG_QUIET("%s", "Deleted tcpip socket instance");
-	delete remote_addr;
-	remote_addr = 0;
-	LOG_QUIET("%s", "Deleted socket address instance");
-	exit_socket_loop = true;
-
-	pthread_join(*rcv_socket_thread, NULL);
-	rcv_socket_thread = NULL;
-	LOG_QUIET("%s", "Exited from socket read thread");
-
-	box_tcpip_connect->color(FL_LIGHT1);
-	box_tcpip_connect->redraw();
-	box_xcvr_connect->color(FL_LIGHT1);
-	box_xcvr_connect->redraw();
-	tcpip_menu_box->color(FL_LIGHT1);
-	tcpip_menu_box->redraw();
+	std::lock_guard<std::mutex> lock(connection_mutex);
+	connection.reset();
+	retry_at = Clock::time_point();
+	status_changed(FL_LIGHT1);
 }
 
-int retry_after = 0;
-int drop_count = 0;
-
-void send_to_remote(std::string cmd_string)
+void send_to_remote(std::string command)
 {
-	if (retry_after > 0) {
-		retry_after -= progStatus.serloop_timing;
-		if (retry_after < 0) retry_after = 0;
-		return;
-	}
-
-	if (!tcpip || tcpip->fd() == -1) {
-		try {
-			connect_to_remote();
-		} catch (...) {
-			LOG_QUIET("Retry connect in %d seconds", progStatus.tcpip_reconnect_after);
-			retry_after = 1000 * progStatus.tcpip_reconnect_after;
-			return;
-		}
-	}
-
+	std::lock_guard<std::mutex> lock(connection_mutex);
+	if (Clock::now() < retry_at) return;
 	try {
-		tcpip->send(cmd_string);
-
-		LOG_WARN("send to remote: %s", cmd_string.c_str());
-
-		drop_count = 0;
-	} catch (const SocketException& e) {
-		LOG_ERROR("Error: %d, %s", e.error(), e.what());
-		drop_count++;
-		if (drop_count == progStatus.tcpip_drops_allowed) {
-			disconnect_from_remote();
-			drop_count = 0;
+		open_connection();
+		size_t offset = 0;
+		while (offset < command.size()) {
+			size_t sent = connection->send(command.data() + offset, command.size() - offset);
+			if (!sent) throw SocketException("Incomplete remote CAT write");
+			offset += sent;
 		}
+		LOG_DEBUG("send to remote: %s", command.c_str());
+	} catch (const SocketException &e) {
+		record_error(e);
 	}
-	return;
 }
 
-int read_from_remote(std::string &str)
+// Read on demand from the socket. The kernel buffers replies between calls.
+// A zero-length request drains available data for legacy CAT drivers.
+int read_from_remote(std::string &str, int expected, const std::string &terminator)
 {
-	if (!tcpip || tcpip->fd() == -1) return 0;
-
-	{	guard_lock socket_lock(&mutex_rcv_socket);
-		str = rxbuffer;
-		rxbuffer.clear();
+	std::lock_guard<std::mutex> lock(connection_mutex);
+	str.clear();
+	if (!connection) return 0;
+	try {
+		if (expected <= 0 && terminator.empty()) {
+			connection->recv(str);
+		} else {
+			const auto deadline = Clock::now() + std::chrono::milliseconds(
+				progStatus.tcpip_ping_delay + progStatus.serial_timeout);
+			char chunk[4096];
+			do {
+				const double left = std::chrono::duration<double>(deadline - Clock::now()).count();
+				if (left <= 0) break;
+				connection->set_timeout(left);
+				const size_t count = connection->recv(chunk, sizeof(chunk));
+				if (!count) break;
+				str.append(chunk, count);
+				if (!terminator.empty() && str.find(terminator) != std::string::npos) break;
+			} while (expected <= 0 || str.size() < static_cast<size_t>(expected));
+			connection->set_timeout(0.001);
+		}
+		if (!str.empty()) {
+			drops = 0;
+			status_changed(FL_GREEN);
+			LOG_DEBUG("read from remote: %s", str.c_str());
+		}
+	} catch (const SocketException &e) {
+		connection->set_timeout(0.001);
+		record_error(e);
 	}
-	char szc[200];
-	snprintf(szc, sizeof(szc), "read_from_remote() : %s", str.c_str());
-
-	LOG_WARN("%s", szc);
-
-	return (int)str.length();
+	return static_cast<int>(str.size());
 }

@@ -58,10 +58,10 @@ bool startXcvrSerial()
 	debug::level_e level = debug::level;
 	debug::level = debug::DEBUG_LEVEL;
 
-	bypass_serial_thread_loop = true;
+	pause_serial_worker(true);
 // setup commands for serial port
 	if (progStatus.xcvr_serial_port == "NONE") {
-//		bypass_serial_thread_loop = false;
+		debug::level = level;
 		return false;
 	}
 
@@ -78,6 +78,7 @@ bool startXcvrSerial()
 
 	if (!RigSerial->OpenPort()) {
 		LOG_ERROR("Cannot access %s", progStatus.xcvr_serial_port.c_str());
+		debug::level = level;
 		return false;
 	} else {
 		LOG_DEBUG("\n\

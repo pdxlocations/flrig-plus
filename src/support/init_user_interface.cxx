@@ -2429,7 +2429,7 @@ if (!testmode && xcvr_name != rig_null.name_) {
 	trace(1, "selrig->check()");
 		if (!selrig->check()) {
 			trace(1, "FAILED");
-			bypass_serial_thread_loop = true;
+			pause_serial_worker(true);
 
 			xcvr_online = false;
 			adjust_control_positions();
@@ -2497,8 +2497,6 @@ Press 'Init' button."));
 		}
 	}
 
-	bypass_serial_thread_loop = false;
-
 	grpInitializing->hide();
 	grpInitializing->redraw();
 
@@ -2544,6 +2542,7 @@ Press 'Init' button."));
 	sigbar_IDD->minimum(0);
 
 	start_commands();
+	pause_serial_worker(false);
 
 	return;
 
@@ -2664,7 +2663,7 @@ void TRACED(initStatusConfigDialog)
 				LOG_WARN("No comm port ... test mode");
 			} else {
 				// A temporary open failure must not become a saved choice of NONE.
-				LOG_WARN("Cannot open %s", progStatus.xcvr_serial_port.c_str());
+				LOG_ERROR("Cannot open %s", progStatus.xcvr_serial_port.c_str());
 				if (!testmode)
 					fl_alert2(_("Cannot open %s. Your port selection is unchanged.\n\n"
 					            "Reconnect the radio or close other apps using the port, "

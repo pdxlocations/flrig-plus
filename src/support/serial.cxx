@@ -54,6 +54,8 @@ bool check_hex(const void *s, size_t len)
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
+#include <poll.h>
+#include <chrono>
 #include <sys/time.h>
 
 #include <memory>
@@ -400,46 +402,12 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 		return 0;
 	}
 
-	bool hex = false;
-	std::string s1, s2;
-
-	if (find1.length())
-		hex = hex || check_hex(find1.c_str(), find1.length());
-	if (find2.length())
-		hex = hex || check_hex(find2.c_str(), find2.length());
-	if (hex) {
-		s1 = str2hex(find1.c_str(), find1.length());
-		s2 = str2hex(find2.c_str(), find2.length());
-	} else {
-		s1 = find1;
-		size_t p = s1.find("\r\n");
-		if (p != std::string::npos) s1.replace(p,2,"<cr><lf>");
-		p = s1.find('\r');
-		if (p != std::string::npos) s1.replace(p,1,"<cr>");
-		p = s1.find('\n');
-		if (p != std::string::npos) s1.replace(p,1,"<lf>");
-
-		s2 = find2;
-		p = s2.find("\r\n");
-		if (p != std::string::npos) s2.replace(p,2,"<cr><lf>");
-		p = s2.find('\r');
-		if (p != std::string::npos) s2.replace(p,1,"<cr>");
-		p = s2.find('\n');
-		if (p != std::string::npos) s2.replace(p,1,"<lf>");
-	}
-
-	bool  find_two = (!find1.empty() && !find2.empty());
-	bool  find_one = (!find1.empty() && find2.empty());
-
-	if (find_two)
-		snprintf(traceinfo, sizeof(traceinfo), "ReadBuffer(... %d, %s, %s)", nchars, s1.c_str(), s2.c_str());
-	else if (find_one)
-		snprintf(traceinfo, sizeof(traceinfo), "ReadBuffer(... %d, %s)", nchars, s1.c_str());
-	else
+	const bool find_two = !find1.empty() && !find2.empty();
+	const bool find_one = !find1.empty() && find2.empty();
+	if (SERIALDEBUG) {
 		snprintf(traceinfo, sizeof(traceinfo), "ReadBuffer(... %d)", nchars);
-
-	if (SERIALDEBUG)
 		ser_trace(1, traceinfo);
+	}
 
 	int retnum = 0;
 	int nread = 0;
@@ -447,29 +415,29 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 
 	size_t p1, p2;
 
-	fd_set rfds;
-
-	FD_ZERO (&rfds);
-	FD_SET (fd, &rfds);
-
-	size_t tnow = zusec();
-	size_t start = tnow;
-
+	using Clock = std::chrono::steady_clock;
+	const auto timeout = std::chrono::milliseconds(progStatus.serial_timeout);
+	auto deadline = Clock::now() + timeout;
+	size_t start = zusec();
+	struct pollfd port = {fd, POLLIN, 0};
 	do {
-
-		ioctl( fd, FIONREAD, &bytes);
+		// The timeout is measured from the last byte, not each wakeup.
+		const auto left = std::chrono::duration_cast<std::chrono::microseconds>(
+			deadline - Clock::now()).count();
+		int ready = ::poll(&port, 1, left > 0 ? (left + 999) / 1000 : 0);
+		if (ready < 0 && errno == EINTR) continue;
+		if (ready <= 0 || !(port.revents & POLLIN)) break;
+		if (ioctl(fd, FIONREAD, &bytes) < 0 || bytes <= 0) break;
 		if (bytes) {
-			unsigned char tempbuf[bytes + 1];
-			memset(tempbuf, 0, bytes + 1);
-
-			snprintf(traceinfo, sizeof(traceinfo), "bytes: %d", bytes);
-			if (SERIALDEBUG)
+			char tempbuf[4096];
+			if (SERIALDEBUG) {
+				snprintf(traceinfo, sizeof(traceinfo), "bytes: %d", bytes);
 				ser_trace(1, traceinfo);
+			}
 
-			retnum = read (fd, tempbuf, bytes);
-			if (retnum > 0 && retnum <= bytes) {
-				for (int nc = 0; nc < retnum; nc++)
-					buf += tempbuf[nc];
+			retnum = read(fd, tempbuf, bytes > int(sizeof(tempbuf)) ? sizeof(tempbuf) : bytes);
+			if (retnum > 0) {
+				buf.append(tempbuf, retnum);
 				nread += retnum;
 			} else if (progStatus.serialtrace || SERIALDEBUG) {
 				char traceinfo[100];
@@ -553,12 +521,9 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 				return nread;
 			}
 
-			tnow = zusec();
+			if (retnum > 0) deadline = Clock::now() + timeout;
 		}
-
-		MilliSleep(1);
-
-	} while ( (zusec() - tnow) < (size_t)(progStatus.serial_timeout * 1000L));
+	} while (Clock::now() < deadline);
 
 	if (progStatus.serialtrace || SERIALDEBUG) {
 		char traceinfo[100];

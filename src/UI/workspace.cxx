@@ -582,7 +582,7 @@ void attach() {
 }
 void tick(void *) {
     if (mounted && !legacy_depth) {
-        main_group->hide();
+        if(main_group->visible())main_group->hide();
         const std::time_t now=std::time(NULL);std::tm utc;
 #ifdef _WIN32
         gmtime_s(&utc,&now);
@@ -592,12 +592,31 @@ void tick(void *) {
         char text[24];std::strftime(text,sizeof(text),"%H:%M:%S UTC",&utc);
         if(desk->clock_text!=text){desk->clock_text=text;desk->clock->copy_label(text);}
         FreqDispA->display_mode(selrig->get_modename_(vfoA.imode));FreqDispB->display_mode(selrig->get_modename_(vfoB.imode));
+        // Only the VFO headers and radio footer depend on these values.
+        static int last_vfo = -1, last_ptt = -1;
+        static std::string last_rig;
+        const bool changed = last_ptt != btnPTT->value() || last_rig != selrig->name_;
         for(int i=0;i<5;++i) {
-            Panel *p=desk->panels[i];std::vector<Fl_Widget *> visible;
-            for(std::size_t n=0;n<p->controls.size();++n) if(p->controls[n]->visible())visible.push_back(p->controls[n]);
-            if(visible!=p->visible_controls){p->visible_controls=visible;p->pack();p->redraw();}
-            if(i<2 || i==4)p->redraw();
+            Panel *p=desk->panels[i];
+            size_t count=0;
+            bool repack=false;
+            for(auto *control : p->controls) {
+                if(!control->visible())continue;
+                if(count>=p->visible_controls.size() || p->visible_controls[count]!=control) repack=true;
+                ++count;
+            }
+            if(repack || count!=p->visible_controls.size()){
+                p->visible_controls.clear();
+                for(auto *control : p->controls) if(control->visible())p->visible_controls.push_back(control);
+                p->pack();
+                p->redraw();
+            } else if ((i<2 && (changed || last_vfo!=selrig->inuse)) || (i==4 && changed)) {
+                p->redraw();
+            }
         }
+        last_vfo=selrig->inuse;
+        last_ptt=btnPTT->value();
+        last_rig=selrig->name_;
     }
     Fl::repeat_timeout(0.2,tick);
 }

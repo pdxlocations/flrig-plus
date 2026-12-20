@@ -19,6 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "config.h"
+#include "log_sort.h"
 #include "compat.h" // Must precede all FL includes
 
 #include <FL/Fl.H>
@@ -87,139 +88,24 @@ void fsklog_set_edit(bool on)
 	}
 }
 
-bool fsklog_compare( int &dir, int fld, std::string &s1, std::string &s2) {
-	size_t p1 = 0, p2 = 0;
-	for (int n = 0; n < fld; n++) {
-		p1 = s1.find('\t', p1 + 1);
-		p2 = s2.find('\t', p2 + 1);
-	}
-	if (dir == 1) return (s2.substr(p2) < s1.substr(p1));
-	return (s2.substr(p2) > s1.substr(p1));
-}
-
-bool fsklog_freq_compare( int &dir, int fld, std::string &s1, std::string &s2) {
-	size_t p1 = 0, p2 = 0;
-	for (int n = 0; n < fld; n++) {
-		p1 = s1.find('\t', p1 + 1);
-		p2 = s2.find('\t', p2 + 1);
-	}
-	float f1 = atof(s1.substr(p1).c_str());
-	float f2 = atof(s2.substr(p2).c_str());
-
-	if (dir == 1) return (f2 < f1);
-	return (f2 > f1);
-}
-
-static int dtdir = 1;
-static int dtpos = 0;
 void fsklog_sort_by_datetime() {
-	if (fsklog_editing) return;
-	size_t nbr = brwsr_fsklog_entries->size();
-	if (nbr == 0) return;
-	std::string entries[nbr];
-	for (size_t n = 0; n < nbr; n++) entries[n] = brwsr_fsklog_entries->text(n+1);
-	std::string temp;
-	if (nbr > 1) {
-		for (size_t n = 0; n < nbr - 1; n++) {
-			for (size_t j = n + 1; j < nbr; j++) {
-				if (fsklog_compare (dtdir, dtpos, entries[n], entries[j])) {
-					temp = entries[j];
-					entries[j] = entries[n];
-					entries[n] = temp;
-				}
-			}
-		}
-	}
-	brwsr_fsklog_entries->clear();
-	for (size_t i = 0; i < nbr; i++)
-		brwsr_fsklog_entries->add(entries[i].c_str());
-	brwsr_fsklog_entries->redraw();
-	if (dtdir == 1) dtdir = -1;
-	else dtdir = 1;
+	static bool ascending = true;
+	if (!fsklog_editing) log_sort::sort(*brwsr_fsklog_entries, 0, ascending);
 }
 
-static int freqdir = 1;
-static int freqpos = 2;
 void fsklog_sort_by_freq() {
-	if (fsklog_editing) return;
-	size_t nbr = brwsr_fsklog_entries->size();
-	if (nbr == 0) return;
-	std::string entries[nbr];
-	for (size_t n = 0; n < nbr; n++) entries[n] = brwsr_fsklog_entries->text(n+1);
-	std::string temp;
-	if (nbr > 1) {
-		for (size_t n = 0; n < nbr - 1; n++) {
-			for (size_t j = n + 1; j < nbr; j++) {
-				if (fsklog_freq_compare (freqdir, freqpos, entries[n], entries[j])) {
-					temp = entries[j];
-					entries[j] = entries[n];
-					entries[n] = temp;
-				}
-			}
-		}
-	}
-	brwsr_fsklog_entries->clear();
-	for (size_t i = 0; i < nbr; i++)
-		brwsr_fsklog_entries->add(entries[i].c_str());
-	brwsr_fsklog_entries->redraw();
-	if (freqdir == 1) freqdir = -1;
-	else freqdir = 1;
+	static bool ascending = true;
+	if (!fsklog_editing) log_sort::sort(*brwsr_fsklog_entries, 2, ascending);
 }
 
-static int calldir = 1;
-static int callpos = 3;
 void fsklog_sort_by_call() {
-	if (fsklog_editing) return;
-	size_t nbr = brwsr_fsklog_entries->size();
-	if (nbr == 0) return;
-	std::string entries[nbr];
-	for (size_t n = 0; n < nbr; n++) entries[n] = brwsr_fsklog_entries->text(n+1);
-	std::string temp;
-	if (nbr > 1) {
-		for (size_t n = 0; n < nbr - 1; n++) {
-			for (size_t j = n + 1; j < nbr; j++) {
-				if (fsklog_compare (calldir, callpos, entries[n], entries[j])) {
-					temp = entries[j];
-					entries[j] = entries[n];
-					entries[n] = temp;
-				}
-			}
-		}
-	}
-	brwsr_fsklog_entries->clear();
-	for (size_t i = 0; i < nbr; i++)
-		brwsr_fsklog_entries->add(entries[i].c_str());
-	brwsr_fsklog_entries->redraw();
-	if (calldir == 1) calldir = -1;
-	else calldir = 1;
+	static bool ascending = true;
+	if (!fsklog_editing) log_sort::sort(*brwsr_fsklog_entries, 3, ascending);
 }
 
-static int nbrdir = 1;
-static int nbrpos = 7;
 void fsklog_sort_by_nbr() {
-	if (fsklog_editing) return;
-	size_t nbr = brwsr_fsklog_entries->size();
-	if (nbr == 0) return;
-	std::string entries[nbr];
-	for (size_t n = 0; n < nbr; n++) entries[n] = brwsr_fsklog_entries->text(n+1);
-	std::string temp;
-	if (nbr > 1) {
-		for (size_t n = 0; n < nbr - 2; n++) {
-			for (size_t j = n + 1; j < nbr - 1; j++) {
-				if (fsklog_compare (nbrdir, nbrpos, entries[n], entries[j])) {
-					temp = entries[j];
-					entries[j] = entries[n];
-					entries[n] = temp;
-				}
-			}
-		}
-	}
-	brwsr_fsklog_entries->clear();
-	for (size_t i = 0; i < nbr; i++)
-		brwsr_fsklog_entries->add(entries[i].c_str());
-	brwsr_fsklog_entries->redraw();
-	if (nbrdir == 1) nbrdir = -1;
-	else nbrdir = 1;
+	static bool ascending = true;
+	if (!fsklog_editing) log_sort::sort(*brwsr_fsklog_entries, 7, ascending);
 }
 
 void fsklog_clear_qso()

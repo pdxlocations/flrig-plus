@@ -24,6 +24,7 @@
 //
 // ---------------------------------------------------------------------
 #include <stdlib.h>
+#include <chrono>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -292,25 +293,6 @@ public:
 //------------------------------------------------------------------------------
 // Request for split state
 //------------------------------------------------------------------------------
-inline void wait()
-{
-	return;
-
-	int n = 0;
-	while (!srvc_reqs.empty()) {
-		MilliSleep(10);
-		if (++n == 500) break;
-	}
-	static char s[50];
-
-	if (n == 500)
-		snprintf(s, sizeof(s), "wait for srvc_reqs timed out");
-	else
-		snprintf(s, sizeof(s), "wait for srvc reqs %d msec", 10 * n);
-
-	xml_trace(1, s);
-}
-
 class rig_get_split : public XmlRpcServerMethod {
 public:
 	rig_get_split(XmlRpcServer* s) : XmlRpcServerMethod("rig.get_split", s) {}
@@ -345,7 +327,6 @@ public:
 		static char szfreq[20];
 		unsigned long long freq;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_vfo");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_vfo");
 
@@ -443,7 +424,6 @@ public:
 			return;
 		}
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_AB");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_AB");
 
@@ -856,7 +836,6 @@ public :
 			return;
 		}
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_modes");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_modes");
 
@@ -897,7 +876,6 @@ public:
 		}
 		int mode;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_sideband");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_sideband");
 
@@ -929,7 +907,6 @@ public:
 		}
 
 		int mode;
-		wait();
 		try {
 			guard_lock serial_lock(&mutex_serial, "xml rig_get_mode");
 
@@ -964,7 +941,6 @@ public:
 		}
 
 		int mode;
-		wait();
 		try {
 			guard_lock serial_lock(&mutex_serial, "xml rig_get_mode");
 
@@ -1000,7 +976,6 @@ public:
 		}
 
 		int mode;
-		wait();
 		try {
 			guard_lock serial_lock(&mutex_serial, "xml rig_get_mode");
 
@@ -1040,7 +1015,6 @@ public :
 		}
 		XmlRpcValue bws;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_bws");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_bws");
 
@@ -1104,7 +1078,6 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value()) return;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_bw");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_bw");
 
@@ -1160,7 +1133,6 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value()) return;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_bwA");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_bwA");
 
@@ -1217,7 +1189,6 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value()) return;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_bwB");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_bwB");
 
@@ -1409,7 +1380,7 @@ public:
 #include <queue>
 #include "rigbase.h"
 
-extern std::queue<VFOQUEUE> srvc_reqs;
+
 extern std::queue<bool> quePTT;
 
 extern XCVR_STATE vfoA;
@@ -1538,6 +1509,32 @@ public:
 
 extern bool PTT;
 
+// Bound verification by elapsed time, including slow CAT reads. A count
+// of sleeps alone can monopolize the RPC dispatcher for several seconds.
+static void set_rpc_ptt(bool requested)
+{
+	guard_lock serial(&mutex_serial);
+	PTT = requested;
+	xml_trace(1, requested ? "rig_ptt ON" : "rig_ptt OFF");
+	rigPTT(requested);
+	using Clock = std::chrono::steady_clock;
+	const auto start = Clock::now();
+	const auto deadline = start + std::chrono::seconds(1);
+	bool observed = ptt_state();
+	while (observed != requested && Clock::now() < deadline) {
+		MilliSleep(10);
+		observed = ptt_state();
+	}
+	PTT = observed;
+	if (observed != requested) LOG_WARN("PTT state was not confirmed");
+	std::stringstream message;
+	message << "ptt returned " << observed << " in "
+	        << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count()
+	        << " msec";
+	xml_trace(1, message.str().c_str());
+	Fl::awake(update_UI_PTT);
+}
+
 class rig_set_verify_ptt : public XmlRpcServerMethod {
 public:
 	rig_set_verify_ptt(XmlRpcServer* s) : XmlRpcServerMethod("rig.set_verify_ptt", s) {}
@@ -1548,24 +1545,7 @@ public:
 			return;
 		}
 
-		guard_lock ser_lock (&mutex_serial);
-
-		PTT = int(params[0]);
-		xml_trace(1, (PTT ? "rig_set_verify_ptt ON" : "rig_set_verify_ptt OFF"));
-		rigPTT(PTT);
-		{
-			bool get = ptt_state();
-			int cnt = 0;
-			while ((get != PTT) && (cnt++ < 100)) {
-				MilliSleep(10);
-				get = ptt_state();
-			}
-			PTT = get;
-			std::stringstream s;
-			s << "ptt returned " << get << " in " << cnt * 10 << " msec";
-			xml_trace(1, s.str().c_str());
-			Fl::awake(update_UI_PTT);
-		}
+		set_rpc_ptt(int(params[0]) != 0);
 	}
 
 	std::string help() { return std::string("sets & verifies PTT on (1) or off (0)"); }
@@ -1584,25 +1564,7 @@ public:
 			return;
 		}
 
-		guard_lock ser_lock (&mutex_serial);
-
-		PTT = int(params[0]);
-		xml_trace(1, (PTT ? "rig_ptt ON" : "rig_ptt OFF"));
-
-		rigPTT(PTT);
-		{
-			bool get = ptt_state();
-			int cnt = 0;
-			while ((get != PTT) && (cnt++ < 100)) {
-				MilliSleep(10);
-				get = ptt_state();
-			}
-			PTT = get;
-			std::stringstream s;
-			s << "ptt returned " << get << " in " << cnt * 10 << " msec";
-			xml_trace(1, s.str().c_str());
-			Fl::awake(update_UI_PTT);
-		}
+		set_rpc_ptt(int(params[0]) != 0);
 	}
 
 	std::string help() { return std::string("sets PTT on (1) or off (0)"); }
@@ -1654,7 +1616,7 @@ public:
 		VFOQUEUE xcvr;
 		xcvr.change = SWAP;
 		xml_trace(1, "xmlrpc SWAP");
-		srvc_reqs.push(xcvr);
+		enqueue_radio(xcvr);
 	}
 
 	std::string help() { return std::string("executes vfo swap"); }
@@ -1679,7 +1641,7 @@ public:
 		VFOQUEUE xcvr;
 		xcvr.change = SWAP;
 		xml_trace(1, "xmlrpc SWAP");
-		srvc_reqs.push(xcvr);
+		enqueue_radio(xcvr);
 
 	}
 
@@ -1703,7 +1665,7 @@ public:
 		VFOQUEUE xcvr;
 		xcvr.change = SWAP;
 		xml_trace(1, "xmlrpc SWAP");
-		srvc_reqs.push(xcvr);
+		enqueue_radio(xcvr);
 
 	}
 
@@ -1724,21 +1686,9 @@ public:
 			result = 0;
 			return;
 		}
-		int state = int(params[0]);
-		{
-			guard_lock lock(&mutex_srvc_reqs, "xml rig_set_verify_split");
-			guard_lock serial_lock(&mutex_serial, "xml rig_set_verify_split");
-
-			VFOQUEUE xcvr_split;
-			if (state) xcvr_split.change = sON;
-			else       xcvr_split.change = sOFF;
-			xml_trace(1, (state ? "rig_set_verify_split ON" : "rig_set_verify_split OFF"));
-			srvc_reqs.push(xcvr_split);
-		}
-		for (int i = 0; i < 50; i++) {
-			if (progStatus.split == state) return;
-			MilliSleep(10);
-		}
+		const bool enabled = int(params[0]) != 0;
+		if (!request_split(enabled))
+			LOG_WARN("Split request was not confirmed");
 	}
 
 	std::string help() { return std::string("executes vfo split"); }
@@ -1754,21 +1704,9 @@ public:
 			result = 0;
 			return;
 		}
-		int state = int(params[0]);
-		{
-			guard_lock lock(&mutex_srvc_reqs, "xml rig_set_verify_split");
-			guard_lock serial_lock(&mutex_serial, "xml rig_set_verify_split");
-
-			VFOQUEUE xcvr_split;
-			if (state) xcvr_split.change = sON;
-			else       xcvr_split.change = sOFF;
-			xml_trace(1, (state ? "rig_set_verify_split ON" : "rig_set_verify_split OFF"));
-			srvc_reqs.push(xcvr_split);
-		}
-		for (int i = 0; i < 50; i++) {
-			if (progStatus.split == state) return;
-			MilliSleep(10);
-		}
+		const bool enabled = int(params[0]) != 0;
+		if (!request_split(enabled))
+			LOG_WARN("Split request was not confirmed");
 	}
 
 	std::string help() { return std::string("sets & verifies vfo split"); }
@@ -1778,18 +1716,7 @@ public:
 //------------------------------------------------------------------------------
 // Set vfo in use A or B
 //------------------------------------------------------------------------------
-inline bool ptt_off()
-{
-	int n = 0;
-	if (!PTT) return true;
-	while (1) {
-		if (n++ == 1000) break;
-		MilliSleep(10);
-		if (!PTT) return true;
-	}
-	return false;
-}
-
+// Do not block this single RPC dispatcher waiting for a PTT-off RPC.
 class rig_set_AB : public XmlRpcServerMethod {
 public:
 	rig_set_AB(XmlRpcServer* s) : XmlRpcServerMethod("rig.set_AB", s) {}
@@ -1804,13 +1731,9 @@ public:
 			return;
 		}
 
-		if (!ptt_off()) {
-			trace(1, "!ptt_off()");
-			return;
-		}
-
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_set_AB");
 		guard_lock serial_lock(&mutex_serial, "xml rig_set_AB");
+		if (PTT) { result = 0; return; }
 
 		XCVR_STATE vfo = vfoA;
 
@@ -1818,7 +1741,7 @@ public:
 
 
 xml_trace(4, "set_AB ", ans.c_str(), " ", printXCVR_STATE(vfo).c_str());
-		srvc_reqs.push (VFOQUEUE((ans == "A" ? sA : sB), vfo));
+		enqueue_radio(VFOQUEUE((ans == "A" ? sA : sB), vfo));
 	}
 
 	std::string help() { return std::string("sets & verifies vfo in use A or B"); }
@@ -1839,13 +1762,9 @@ public:
 			return;
 		}
 
-		if (!ptt_off()) {
-			trace(1, "!ptt_off()");
-			return;
-		}
-
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_set_verify_AB");
 		guard_lock serial_lock(&mutex_serial, "xml rig_set_verify_AB");
+		if (PTT) { result = 0; return; }
 
 		XCVR_STATE vfo = vfoA;
 
@@ -1853,7 +1772,7 @@ public:
 
 
 xml_trace(4, "set verify AB ", ans.c_str(), " ", printXCVR_STATE(vfo).c_str());
-		srvc_reqs.push (VFOQUEUE((ans == "A" ? sA : sB), vfo));
+		enqueue_radio(VFOQUEUE((ans == "A" ? sA : sB), vfo));
 	}
 
 	std::string help() { return std::string("sets & verifies vfo in use A or B"); }
@@ -2940,7 +2859,6 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value() || !selrig->has_pbt_controls) return;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_");
 
@@ -2971,7 +2889,6 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value() || !selrig->has_pbt_controls) return;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_");
 
@@ -2999,7 +2916,6 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value() || !selrig->has_pbt_controls) return;
 
-		wait();
 		guard_lock service_lock(&mutex_srvc_reqs, "xml rig_get_");
 		guard_lock serial_lock(&mutex_serial, "xml rig_get_");
 
