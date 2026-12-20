@@ -24,9 +24,9 @@ jobs:
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
         run: |
-          brew install autoconf automake fltk libpng pkg-config
-          # Bottled fltk-config can reference an older libpng Cellar directory.
-          echo "LDFLAGS=-L$(brew --prefix libpng)/lib ${LDFLAGS:-}" >> "$GITHUB_ENV"
+          brew install autoconf automake fltk libpng jpeg-turbo pkg-config
+          # Bottled fltk-config can omit or hard-code paths for its image libraries.
+          echo "LDFLAGS=-L$(brew --prefix libpng)/lib -L$(brew --prefix jpeg-turbo)/lib ${LDFLAGS:-}" >> "$GITHUB_ENV"
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y autoconf automake g++ libfltk1.3-dev libjpeg-dev libpng-dev libxft-dev libxinerama-dev libudev-dev xvfb
