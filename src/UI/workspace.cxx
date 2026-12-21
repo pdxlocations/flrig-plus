@@ -31,10 +31,51 @@ Fl_Check_Button *workspace_enabled_choice = NULL;
 extern Fl_Group *grpMAIN, *grpSLIDERS, *grpBUTTONS, *grpOTHER;
 namespace {
 const int gap = 8, header = 24, toolbar = 32;
+const int minimum_width = 420, minimum_height = 440;
 int snapped_pane_size(int requested,int minimum,int available) {
     const int low=(minimum+gap-1)/gap*gap;
     const int high=std::max(low,available/gap*gap);
     return std::max(low,std::min(high,(std::max(minimum,requested)+gap/2)/gap*gap));
+}
+// Map shared panel edges together, with minimum sizes, instead of rounding
+// and clamping each panel independently. This preserves ordering and gaps.
+void map_layout_axis(const int bounds[5][4],int axis,int extent,int available,int output[5][2]) {
+    struct Constraint {int from,to,minimum;};
+    std::vector<int> edges={0,extent};
+    for(int i=0;i<5;++i){edges.push_back(bounds[i][axis]);edges.push_back(bounds[i][axis]+bounds[i][axis+2]);}
+    std::sort(edges.begin(),edges.end());edges.erase(std::unique(edges.begin(),edges.end()),edges.end());
+    std::vector<Constraint> constraints;
+    for(int i=0;i+1<int(edges.size());++i)constraints.push_back({i,i+1,0});
+    int starts[5],ends[5];
+    for(int i=0;i<5;++i){
+        starts[i]=std::lower_bound(edges.begin(),edges.end(),bounds[i][axis])-edges.begin();
+        ends[i]=std::lower_bound(edges.begin(),edges.end(),bounds[i][axis]+bounds[i][axis+2])-edges.begin();
+        int minimum=axis==0?(i<2?140:i==3?220:160):(i<2?64:88);
+        constraints.push_back({starts[i],ends[i],std::min(minimum,bounds[i][axis+2])});
+    }
+    std::vector<int> lower(edges.size(),0),upper(edges.size(),available),positions(edges.size(),0);
+    auto limits=[&](){
+        std::fill(lower.begin(),lower.end(),0);
+        for(int i=0;i<int(edges.size());++i)for(const auto& c:constraints)
+            if(c.to==i)lower[i]=std::max(lower[i],lower[c.from]+c.minimum);
+    };
+    limits();
+    if(lower.back()>available){
+        // Very tall or wide custom arrangements still fit; only their minimum
+        // sizes relax, and their topology remains intact.
+        const double factor=double(available)/lower.back();
+        for(auto& c:constraints)c.minimum=int(c.minimum*factor);
+        limits();
+    }
+    for(int i=int(edges.size())-1;i>=0;--i)for(const auto& c:constraints)
+        if(c.from==i)upper[i]=std::min(upper[i],upper[c.to]-c.minimum);
+    for(int i=0;i<int(edges.size());++i){
+        int minimum=lower[i];
+        for(const auto& c:constraints)if(c.to==i)minimum=std::max(minimum,positions[c.from]+c.minimum);
+        const int preferred=int(double(edges[i])*available/std::max(1,extent)+0.5);
+        positions[i]=std::max(minimum,std::min(upper[i],preferred));
+    }
+    for(int i=0;i<5;++i){output[i][0]=positions[starts[i]];output[i][1]=positions[ends[i]]-output[i][0];}
 }
 class Workspace;
 Workspace *desk = NULL;
@@ -149,7 +190,10 @@ public:
         body->scrollbar_size(8);
         body->box(FL_FLAT_BOX);
         body->color(surface());
-        anchor = new Fl_Box(0,header,1,1); anchor->hide();
+        // Fl_Scroll ignores hidden children when deriving its content origin.
+        // This visible, unpainted marker keeps padding from becoming scroll drift.
+        anchor = new Fl_Box(0,header,1,1);
+        anchor->box(FL_NO_BOX);
         body->end(); end(); resizable(NULL); labeltype(FL_NO_LABEL);
     }
     void pack();
@@ -196,6 +240,15 @@ public:
     }
     int handle(int event);
 };
+class UTCClock : public Fl_Box {
+public:
+    UTCClock(int H) : Fl_Box(0,0,144,H) {}
+    int handle(int event) {
+        // A click on the clock must not activate a legacy menu underneath it.
+        if(event==FL_PUSH || event==FL_RELEASE || event==FL_ENTER || event==FL_LEAVE)return 1;
+        return Fl_Box::handle(event);
+    }
+};
 class Workspace : public Fl_Group {
 public:
     Panel *panels[5];
@@ -205,6 +258,8 @@ public:
     Fl_Box *clock;
     std::string clock_text;
     int last_w, last_h;
+    bool reference_valid=false;
+    int reference_w=1,reference_h=1,reference_bounds[5][4];
     Workspace(int X,int Y,int W,int H) : Fl_Group(X,Y,W,H),last_w(W),last_h(H) {
         box(FL_FLAT_BOX);
         arrange = new Fl_Check_Button(X+8,Y+4,90,24,"Arrange");
@@ -216,7 +271,12 @@ public:
         extras->labelsize(11); extras->callback([](Fl_Widget *,void *) { workspace_show_extras(); });
         static const char *names[]={"A","B","C","D","E"};
         for(int i=0;i<5;++i)slots[i]=new LayoutSlot(X+280+i*26,Y+4,i,names[i]);
-        clock = new Fl_Box(X+W-112,Y+4,104,24);
+        clock = new UTCClock(grp_menu->h());
+        // Legacy touch menus draw beyond their own width. Keep their text
+        // from showing through the clock on a compact menu row.
+        clock->box(FL_FLAT_BOX);
+        grp_menu->add(clock);
+        clock->hide();
         clock->align(FL_ALIGN_RIGHT|FL_ALIGN_INSIDE);clock->labelfont(FL_COURIER_BOLD);clock->labelsize(12);
         panels[0]=new Panel(0,"VFO A / MAIN",200,76);
         panels[1]=new Panel(1,"VFO B / SUB",200,76);
@@ -244,28 +304,31 @@ public:
                 panels[3]->resize(X,Y+210,W,H-210);
             }
         } else {
-            for (int i=0;i<5;++i) {
-                Panel *p=panels[i];
-                int px=p->x(),py=p->y(),pw=p->w(),ph=p->h();
-                if (scale && last_w>0 && last_h>toolbar) {
-                    px=X+int((px-X)*double(W)/std::max(1,last_w-2*gap));
-                    py=Y+int((py-Y)*double(H)/std::max(1,last_h-toolbar-2*gap));
-                    pw=int(pw*double(W)/std::max(1,last_w-2*gap));
-                    ph=int(ph*double(H)/std::max(1,last_h-toolbar-2*gap));
+            if(scale && mounted && !editing && reference_valid){
+                int horizontal[5][2],vertical[5][2];
+                map_layout_axis(reference_bounds,0,reference_w,W,horizontal);
+                map_layout_axis(reference_bounds,1,reference_h,H,vertical);
+                for(int i=0;i<5;++i)panels[i]->resize(X+horizontal[i][0],Y+vertical[i][0],horizontal[i][1],vertical[i][1]);
+            }else{
+                for(int i=0;i<5;++i){
+                    Panel *p=panels[i];
+                    const int minw=editing?p->min_width:i<2?140:i==3?220:160;
+                    const int minh=editing?p->min_height:i<2?64:88;
+                    const int pw=std::min(W,std::max(minw,p->w())),ph=std::min(H,std::max(minh,p->h()));
+                    p->resize(std::max(X,std::min(X+W-pw,p->x())),std::max(Y,std::min(Y+H-ph,p->y())),pw,ph);
                 }
-                pw=std::min(W,std::max(p->min_width,pw)); ph=std::min(H,std::max(p->min_height,ph));
-                px=std::max(X,std::min(X+W-pw,px)); py=std::max(Y,std::min(Y+H-ph,py));
-                p->resize(px,py,pw,ph);
             }
         }
         last_w=w(); last_h=h(); redraw();
     }
     void resize(int X,int Y,int W,int H) {
         if (W==w() && H==h() && X==x() && Y==y()) return;
+        if(mounted && custom && !editing && !reference_valid)remember_layout();
         Fl_Widget::resize(X,Y,W,H);
         arrange->position(X+8,Y+4); reset->position(X+102,Y+4); extras->position(X+182,Y+4);
         for(int i=0;i<5;++i)slots[i]->position(X+280+i*26,Y+4);
-        clock->resize(X+W-112,Y+4,104,24);
+        grp_menu->resize(0,0,W,menu_height);
+        position_clock();
         if(mounted && !loading_layout){active_slot=-1;refresh_slots();}
         if (mounted && editing) {
             // Arrange treats the window as a viewport over fixed pane bounds.
@@ -277,6 +340,34 @@ public:
         }
         layout(true);
     }
+    void remember_layout() {
+        reference_w=std::max(1,w()-2*gap);reference_h=std::max(1,h()-toolbar-2*gap);
+        for(int i=0;i<5;++i){
+            const int px=std::max(0,panels[i]->x()-x()-gap),py=std::max(0,panels[i]->y()-y()-toolbar-gap);
+            reference_bounds[i][0]=px;reference_bounds[i][1]=py;
+            reference_bounds[i][2]=panels[i]->w();reference_bounds[i][3]=panels[i]->h();
+            reference_w=std::max(reference_w,px+panels[i]->w());reference_h=std::max(reference_h,py+panels[i]->h());
+        }
+        reference_valid=true;
+    }
+    void read_reference(Fl_Preferences& group) {
+        reference_valid=false;int version=0;
+        group.get("reference_version",version,0);if(version!=1)return;
+        group.get("reference_width",reference_w,0);group.get("reference_height",reference_h,0);
+        if(reference_w<1 || reference_w>32768 || reference_h<1 || reference_h>32768)return;
+        for(int i=0;i<5;++i){
+            char key[40];
+            for(int n=0;n<4;++n){std::snprintf(key,sizeof(key),"reference_panel_%d_%d",i,n);group.get(key,reference_bounds[i][n],-1);}
+            const int *b=reference_bounds[i];
+            if(b[0]<0 || b[1]<0 || b[2]<1 || b[3]<1 || b[0]>reference_w || b[1]>reference_h || b[2]>reference_w-b[0] || b[3]>reference_h-b[1])return;
+        }
+        reference_valid=true;
+    }
+    void position_clock() {
+        const int status_width=tcpip_box && tcpip_box->visible()?64:0;
+        clock->resize(grp_menu->x()+grp_menu->w()-152-status_width,
+                      grp_menu->y(),144,grp_menu->h());
+    }
     void draw() { color(FL_BACKGROUND_COLOR); Fl_Group::draw(); }
 };
 
@@ -287,6 +378,13 @@ void save_layout() {
     Fl_Preferences group(*preferences,layout_rig.c_str());
     group.set("custom",int(custom)); group.set("width",mainwindow->w()); group.set("height",mainwindow->h());
     group.set("active_slot",active_slot);
+    group.set("reference_version",int(custom && desk->reference_valid));
+    if(custom && desk->reference_valid){
+        group.set("reference_width",desk->reference_w);group.set("reference_height",desk->reference_h);
+        for(int i=0;i<5;++i)for(int n=0;n<4;++n){
+            char key[40];std::snprintf(key,sizeof(key),"reference_panel_%d_%d",i,n);group.set(key,desk->reference_bounds[i][n]);
+        }
+    }
     for (int i=0;i<5;++i) {
         char key[32]; Panel *p=desk->panels[i];
         int values[]={p->x()-desk->x(),p->y()-desk->y(),p->w(),p->h()};
@@ -329,7 +427,7 @@ int Panel::handle(int event) {
         return 1;
     }
     if ((resizing || dragging) && event==FL_RELEASE) {
-        resizing=dragging=false; save_layout(); return 1;
+        resizing=dragging=false;desk->remember_layout();save_layout();return 1;
     }
     return Fl_Group::handle(event);
 }
@@ -416,6 +514,7 @@ void detach() {
     save_layout();
     for(int i=0;i<5;++i)desk->slots[i]->cancel();
     desk->hide();
+    desk->clock->hide();
     mainwindow->resizable(NULL);
     mainwindow->size(legacy_width,legacy_height);
     grp_menu->resize(0,0,legacy_width,menu_height);
@@ -559,8 +658,8 @@ void attach() {
     group.get("custom",value,0);custom=value!=0;
     group.get("active_slot",active_slot,-1);if(active_slot<0 || active_slot>4)active_slot=-1;
     group.get("width",saved_width,820);group.get("height",saved_height,520);
-    saved_width=std::max(520,std::min(8192,saved_width));saved_height=std::max(440,std::min(4320,saved_height));
-    mainwindow->resizable(NULL);mainwindow->size(saved_width,saved_height);mainwindow->size_range(520,440);
+    saved_width=std::max(minimum_width,std::min(8192,saved_width));saved_height=std::max(minimum_height,std::min(4320,saved_height));
+    mainwindow->resizable(NULL);mainwindow->size(saved_width,saved_height);mainwindow->size_range(minimum_width,minimum_height);
     grp_menu->resize(0,0,saved_width,menu_height);
     desk->resize(0,menu_height,saved_width,saved_height-menu_height);
     if (custom) for(int i=0;i<5;++i) {
@@ -573,7 +672,8 @@ void attach() {
     std::stable_sort(panel_order.begin(),panel_order.end(),[](const std::pair<int,Panel *>& a,const std::pair<int,Panel *>& b){return a.first<b.first;});
     for(std::size_t i=0;i<panel_order.size();++i)desk->add(*panel_order[i].second);
     park_extras();
-    mounted=true;main_group->hide();desk->show();desk->layout();
+    mounted=true;main_group->hide();desk->show();desk->clock->show();desk->position_clock();desk->layout();
+    desk->read_reference(group);if(!custom || !desk->reference_valid)desk->remember_layout();
     refresh_slots();
     for(int i=0;i<5;++i)desk->panels[i]->pack();
     mainwindow->resizable(desk);mainwindow->init_sizes();
@@ -583,6 +683,7 @@ void attach() {
 void tick(void *) {
     if (mounted && !legacy_depth) {
         if(main_group->visible())main_group->hide();
+        desk->position_clock();
         const std::time_t now=std::time(NULL);std::tm utc;
 #ifdef _WIN32
         gmtime_s(&utc,&now);
@@ -622,7 +723,7 @@ void tick(void *) {
 }
 }
 
-void workspace_prepare_window(){load();if(enabled){mainwindow->size_range(520,440);native_prepared=true;}}
+void workspace_prepare_window(){load();if(enabled){mainwindow->size_range(minimum_width,minimum_height);native_prepared=true;}}
 bool workspace_active(){return mounted;}
 int workspace_button_role(const Fl_Widget *widget){
     if(!mounted || !desk || !widget)return 0;
@@ -641,8 +742,8 @@ void workspace_initialize(void *) {
     Fl::remove_timeout(tick);Fl::add_timeout(0.2,tick);
 }
 void workspace_shutdown(){save_layout();Fl::remove_timeout(tick);if(desk)for(int i=0;i<5;++i)desk->slots[i]->cancel();}
-void workspace_arrange(bool value){editing=value;if(desk){desk->arrange->value(value);desk->redraw();}if(!value)save_layout();}
-void workspace_reset(){custom=false;active_slot=-1;if(desk){desk->layout();refresh_slots();save_layout();}}
+void workspace_arrange(bool value){const bool was_editing=editing;editing=value;if(desk){desk->arrange->value(value);if(was_editing && !value)desk->remember_layout();desk->redraw();}if(!value)save_layout();}
+void workspace_reset(){custom=false;active_slot=-1;if(desk){desk->reference_valid=false;desk->layout();refresh_slots();save_layout();}}
 
 bool workspace_layout_saved(int slot){
     if(slot<0 || slot>4 || !preferences || layout_rig.empty())return false;
@@ -654,6 +755,7 @@ bool workspace_layout_saved(int slot){
 }
 bool workspace_layout_save(int slot){
     if(slot<0 || slot>4 || !mounted || !desk)return false;
+    desk->remember_layout();
     Fl_Preferences rig(*preferences,layout_rig.c_str()),slots(rig,"layout_slots");
     const char name[]={char('A'+slot),0};Fl_Preferences saved(slots,name);
     saved.set("width",mainwindow->w());saved.set("height",mainwindow->h());
@@ -670,7 +772,7 @@ bool workspace_layout_load(int slot){
     Fl_Preferences rig(*preferences,layout_rig.c_str()),slots(rig,"layout_slots");
     const char name[]={char('A'+slot),0};Fl_Preferences saved(slots,name);
     int width,height;saved.get("width",width,820);saved.get("height",height,520);
-    width=std::max(520,std::min(8192,width));height=std::max(440,std::min(4320,height));
+    width=std::max(minimum_width,std::min(8192,width));height=std::max(minimum_height,std::min(4320,height));
     const bool arranging=editing;loading_layout=true;editing=true;custom=true;
     mainwindow->size(width,height);grp_menu->resize(0,0,width,menu_height);
     editing=arranging;loading_layout=false;
@@ -685,7 +787,7 @@ bool workspace_layout_load(int slot){
     }
     std::stable_sort(order.begin(),order.end(),[](const std::pair<int,Panel *>& a,const std::pair<int,Panel *>& b){return a.first<b.first;});
     for(std::size_t i=0;i<order.size();++i)desk->add(*order[i].second);
-    desk->last_w=desk->w();desk->last_h=desk->h();mainwindow->init_sizes();desk->redraw();
+    desk->last_w=desk->w();desk->last_h=desk->h();desk->remember_layout();mainwindow->init_sizes();desk->redraw();
     active_slot=slot;save_layout();refresh_slots();return true;
 }
 void workspace_settings(bool value,int theme){

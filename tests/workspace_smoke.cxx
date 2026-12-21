@@ -6,7 +6,7 @@
 #include "../src/main.cxx"
 #undef main
 #include "workspace.h"
-#define REQUIRE(condition) do { if (!(condition)) { std::fprintf(stderr,"Workspace check failed: %s at line %d\n",#condition,__LINE__); std::abort(); } } while (0)
+#define REQUIRE(condition) do { if (!(condition)) { std::fprintf(stderr,"Workspace check failed: %s at line %d\n",#condition,__LINE__); std::exit(1); } } while (0)
 #include <cstdio>
 #include <vector>
 #include <chrono>
@@ -136,8 +136,8 @@ static void verify_arrange_resize() {
     int bounds[5][4];
     for(int i=0;i<5;++i){bounds[i][0]=panels[i]->x();bounds[i][1]=panels[i]->y();bounds[i][2]=panels[i]->w();bounds[i][3]=panels[i]->h();}
     const int original_w=mainwindow->w(),original_h=mainwindow->h();
-    const int sizes[][2]={{original_w+180,original_h+120},{520,440},{original_w,original_h}};
-    for(int n=0;n<3;++n){
+    const int sizes[][2]={{original_w+180,original_h+120},{520,440},{420,440},{original_w,original_h}};
+    for(int n=0;n<4;++n){
         mainwindow->size(sizes[n][0],sizes[n][1]);
         for(int i=0;i<5;++i){
             REQUIRE(panels[i]->x()==bounds[i][0] && panels[i]->y()==bounds[i][1]);
@@ -186,6 +186,45 @@ struct LayoutSnapshot {
 static std::vector<Fl_Widget *> layout_panels(){
     return {FreqDispA->parent()->parent(),FreqDispB->parent()->parent(),grpMeters->parent()->parent(),sldrRFGAIN->parent()->parent(),btnPTT->parent()->parent()};
 }
+static void verify_compact_resize(){
+    const int old_w=mainwindow->w(),old_h=mainwindow->h();
+    std::vector<Fl_Widget *> panels=layout_panels();
+    Fl_Group *root=panels[0]->parent();
+    workspace_arrange(true);mainwindow->size(520,562);
+    // Reproduce the user's stacked layout with unused width at its right.
+    const int saved[5][4]={{8,40,200,88},{212,40,224,88},{8,134,424,104},{8,241,424,144},{8,390,424,120}};
+    for(int i=0;i<5;++i)panels[i]->resize(saved[i][0],root->y()+saved[i][1],saved[i][2],saved[i][3]);
+    workspace_arrange(false);
+    const int sizes[][2]={{520,440},{420,440},{420,620},{520,562}};
+    for(int n=0;n<4;++n){
+        mainwindow->size(sizes[n][0],sizes[n][1]);mainwindow->redraw();Fl::flush();
+        for(int i=0;i<5;++i){
+            Fl_Widget *p=panels[i];
+            REQUIRE(p->x()>=8 && p->y()>=root->y()+40);
+            REQUIRE(p->x()+p->w()<=root->w()-8 && p->y()+p->h()<=root->y()+root->h()-8);
+            for(int j=i+1;j<5;++j){
+                Fl_Widget *q=panels[j];
+                REQUIRE(p->x()+p->w()<=q->x() || q->x()+q->w()<=p->x() || p->y()+p->h()<=q->y() || q->y()+q->h()<=p->y());
+            }
+        }
+        Fl_Widget *first[]={sldrVOLUME,btnPTT};
+        for(int i=0;i<2;++i){
+            Fl_Scroll *body=static_cast<Fl_Scroll *>(first[i]->parent());
+            body->redraw();Fl::flush();
+            REQUIRE(body->yposition()>=0);
+            REQUIRE(first[i]->y()+body->yposition()==body->y()+4);
+            body->scrollbar.value(body->scrollbar.maximum());body->scrollbar.do_callback();Fl::flush();
+            mainwindow->size(mainwindow->w(),mainwindow->h()+40);mainwindow->redraw();Fl::flush();
+            REQUIRE(body->yposition()>=0);
+            REQUIRE(first[i]->y()+body->yposition()==body->y()+4);
+            body->scrollbar.value(0);body->scrollbar.do_callback();Fl::flush();
+            REQUIRE(first[i]->y()==body->y()+4);
+            REQUIRE(first[i]->y()<body->y()+body->h());
+        }
+    }
+    workspace_reset();mainwindow->size(old_w,old_h);
+    std::puts("COMPACT_RESIZE_PASS: 420px width, non-overlapping panes, stable scroll origin and reachable top controls");
+}
 static LayoutSnapshot layout_snapshot(){
     LayoutSnapshot result;result.width=mainwindow->w();result.height=mainwindow->h();
     std::vector<Fl_Widget *> panels=layout_panels();
@@ -194,7 +233,41 @@ static LayoutSnapshot layout_snapshot(){
 }
 static void require_layout(const LayoutSnapshot& expected){
     LayoutSnapshot actual=layout_snapshot();REQUIRE(actual.width==expected.width && actual.height==expected.height);
-    for(int i=0;i<5;++i){for(int n=0;n<4;++n)REQUIRE(actual.bounds[i][n]==expected.bounds[i][n]);REQUIRE(actual.order[i]==expected.order[i]);}
+    for(int i=0;i<5;++i){for(int n=0;n<4;++n){
+        if(actual.bounds[i][n]!=expected.bounds[i][n])std::fprintf(stderr,"Panel %d bound %d: got %d, expected %d\n",i,n,actual.bounds[i][n],expected.bounds[i][n]);
+        REQUIRE(actual.bounds[i][n]==expected.bounds[i][n]);
+    }REQUIRE(actual.order[i]==expected.order[i]);}
+}
+static void verify_stable_resize(){
+    const int old_w=mainwindow->w(),old_h=mainwindow->h();
+    auto panels=layout_panels();Fl_Group *root=panels[0]->parent();
+    workspace_arrange(true);mainwindow->size(520,562);
+    const int saved[5][4]={{8,40,200,88},{212,40,224,88},{8,134,424,104},{8,241,424,144},{8,390,424,120}};
+    for(int i=0;i<5;++i)panels[i]->resize(saved[i][0],root->y()+saved[i][1],saved[i][2],saved[i][3]);
+    workspace_arrange(false);const LayoutSnapshot original=layout_snapshot();
+    mainwindow->size(700,562);
+    for(int i=0;i<5;++i){REQUIRE(panels[i]->y()==original.bounds[i][1]);REQUIRE(panels[i]->h()==original.bounds[i][3]);}
+    mainwindow->size(520,562);require_layout(original);
+    mainwindow->size(520,700);
+    for(int i=0;i<5;++i){REQUIRE(panels[i]->x()==original.bounds[i][0]);REQUIRE(panels[i]->w()==original.bounds[i][2]);}
+    mainwindow->size(520,562);require_layout(original);
+    mainwindow->size(420,440);const LayoutSnapshot compact=layout_snapshot();
+    REQUIRE(panels[0]->y()==panels[1]->y());
+    REQUIRE(panels[0]->y()+panels[0]->h()<=panels[2]->y());
+    REQUIRE(panels[2]->y()+panels[2]->h()<=panels[3]->y());
+    REQUIRE(panels[3]->y()+panels[3]->h()<=panels[4]->y());
+    for(int cycle=0;cycle<3;++cycle){
+        mainwindow->size(520,562);require_layout(original);
+        // A slow diagonal drag must end exactly where a direct resize does.
+        for(int step=1;step<=25;++step)mainwindow->size(520-step*4,562-step*122/25);
+        require_layout(compact);
+    }
+    // Legacy control refreshes detach/reattach the workspace. They must keep
+    // the original reference rather than adopting the temporarily small panes.
+    adjust_control_positions();require_layout(compact);
+    mainwindow->size(520,562);require_layout(original);
+    workspace_reset();mainwindow->size(old_w,old_h);
+    std::puts("STABLE_RESIZE_PASS: independent axes, preserved stacking, direct/incremental agreement, exact round trips");
 }
 static void hold_time(){
     const auto until=std::chrono::steady_clock::now()+std::chrono::milliseconds(780);
@@ -342,6 +415,9 @@ static void verify_dial_dispatch() {
 
 static void verify(void *) {
     if (!workspace_active()) {Fl::repeat_timeout(0.2,verify);return;}
+    // A previous compact screenshot may have saved a narrow viewport. Start
+    // pointer/resize checks at a fixed size so they have room for their drags.
+    workspace_arrange(false);mainwindow->size(900,600);workspace_reset();
     Fl_Group *previous=Fl_Group::current();Fl_Group::current(NULL);
     {Fl_Wheel_Value_Slider slider(0,0,240,24);verify_snap(slider);}
     {Fl_Wheel_Slider slider(0,0,240,24);verify_snap(slider);}
@@ -424,8 +500,11 @@ static void verify(void *) {
     verify_controls();
     verify_layout_slots();
     verify_extras_isolation();
+    verify_compact_resize();
+    verify_stable_resize();
     if(const char *screenshot=std::getenv("FLRIG_WORKSPACE_SCREENSHOT")) {
-        mainwindow->size(900,560);workspace_reset();mainwindow->redraw();Fl::flush();
+        const char *size=std::getenv("FLRIG_WORKSPACE_COMPACT_SCREENSHOT");
+        mainwindow->size(size?420:900,560);workspace_reset();mainwindow->redraw();Fl::flush();
         std::vector<unsigned char> image=capture(mainwindow);
         FILE *file=std::fopen(screenshot,"wb");REQUIRE(file);
         std::fprintf(file,"P6\n%d %d\n255\n",mainwindow->w(),mainwindow->h());
